@@ -149,6 +149,7 @@ public:
     const std::vector<int> & getDimensions () const { return dims; }
     int getDimensionality () const { return nDims; }
     const std::vector<double> & getPixelDimensions () const { return pixdims; }
+    const std::vector<size_t> & getStrides () const { return strides; }
     
     void setPixelDimensions (const std::vector<double> &newPixdims);
     

@@ -154,9 +154,9 @@ double Morpher::mergeValues ()
 std::vector<double> & Morpher::run ()
 {
     Array<double> * kernelArray = kernel->getArray();
-    const Neighbourhood &kernelNeighbourhood = kernelArray->getNeighbourhood();
-    const Neighbourhood &sourceNeighbourhood = original->getNeighbourhood(kernelArray->getDimensions());
-    const size_t neighbourhoodSize = kernelNeighbourhood.size;
+    const size_t neighbourhoodSize = kernelArray->size();
+    PreparedKernel preparedKernel(kernelArray, original->getStrides(), elementOp, mergeOp);
+    const size_t preparedSize = preparedKernel.size();
     
     const int_vector &dims = original->getDimensions();
     int nDims = original->getDimensionality();
@@ -186,54 +186,57 @@ std::vector<double> & Morpher::run ()
         
         visitedKernelSum = 0.0;
         
-        for (size_t k=0; k<neighbourhoodSize; k++)
+        // Only the kernel elements PreparedKernel identified as capable of
+        // contributing (not NA, and not the op's zero identity) are visited,
+        // here, so no guards on these cases are needed
+        for (size_t k=0; k<preparedSize; k++)
         {
+            const std::vector<int> &relativeLoc = preparedKernel.relativeLoc(k);
             bool validLoc = true;
             for (int j=0; j<nDims; j++)
             {
-                int currentDimIndex = currentLoc[j] + sourceNeighbourhood.locs(k,j);
+                int currentDimIndex = currentLoc[j] + relativeLoc[j];
                 if (currentDimIndex < 0 || currentDimIndex >= dims[j])
                     validLoc = false;
             }
             
-            if (validLoc && !R_IsNA(kernelArray->at(k)))
+            if (validLoc)
             {
+                const double kernelValue = preparedKernel.value(k);
+                
                 switch (elementOp)
                 {
                     case PlusOp:
-                    accumulateValue(original->at(i+sourceNeighbourhood.offsets[k]) + kernelArray->at(k));
+                    accumulateValue(original->at(i+preparedKernel.offset(k)) + kernelValue);
                     break;
                     
                     case MinusOp:
-                    accumulateValue(original->at(i+sourceNeighbourhood.offsets[k]) - kernelArray->at(k));
+                    accumulateValue(original->at(i+preparedKernel.offset(k)) - kernelValue);
                     break;
                     
                     case MultiplyOp:
-                    accumulateValue(original->at(i+sourceNeighbourhood.offsets[k]) * kernelArray->at(k));
+                    accumulateValue(original->at(i+preparedKernel.offset(k)) * kernelValue);
                     break;
                     
                     case IdentityOp:
-                    if (kernelArray->at(k) != 0.0)
-                        accumulateValue(original->at(i+sourceNeighbourhood.offsets[k]));
+                    accumulateValue(original->at(i+preparedKernel.offset(k)));
                     break;
                     
                     case OneOp:
-                    if (kernelArray->at(k) != 0.0)
-                        accumulateValue(1.0);
+                    accumulateValue(1.0);
                     break;
                     
                     case ZeroOp:
-                    if (kernelArray->at(k) != 0.0)
-                        accumulateValue(0.0);
+                    accumulateValue(0.0);
                     break;
                     
                     case EqualOp:
-                    accumulateValue(original->at(i+sourceNeighbourhood.offsets[k]) == kernelArray->at(k) ? 1.0 : 0.0);
+                    accumulateValue(original->at(i+preparedKernel.offset(k)) == kernelValue ? 1.0 : 0.0);
                     break;
                 }
                 
                 if (renormalise && mergeOp == SumOp)
-                    visitedKernelSum += kernelArray->at(k);
+                    visitedKernelSum += kernelValue;
             }
         }
         
