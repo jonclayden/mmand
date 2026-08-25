@@ -5,7 +5,7 @@ Title: Mathematical Morphology in Any Number of Dimensions
 Authors@R: c(person("Jon", "Clayden", role=c("cre","aut"),
     email="code@clayden.org", comment=c(ORCID="0000-0002-6608-0619")))
 Imports: methods, Rcpp
-LinkingTo: Rcpp
+LinkingTo: Rcpp, imply
 Suggests: loder, tinytest, covr
 Description: Provides tools for performing mathematical morphology operations,
     such as erosion and dilation, on data of arbitrary dimensionality. Can also
