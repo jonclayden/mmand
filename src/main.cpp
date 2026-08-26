@@ -1,5 +1,6 @@
 #include <Rcpp.h>
 
+#include "Array.h"
 #include "Componenter.h"
 #include "Distancer.h"
 #include "Resampler.h"
@@ -31,6 +32,35 @@ Array<double> * arrayFromData (SEXP data_)
         array->setPixelDimensions(as<dbl_vector>(data.attr("pixdim")));
     
     return array;
+}
+
+// Like arrayFromData(), but read-only. Where the SEXP is already a double
+// vector, this wraps R's own storage directly, with no copy in either
+// direction; morph() and connected_components() always pass double vectors
+// (their R wrappers coerce first), but distance_transform() and resample()
+// also accept a logical array without coercing it, so a copy is still made
+// there, exactly as as<dbl_vector>() below would have made it anyway
+ArrayView<double> * arrayViewFromData (SEXP data_)
+{
+    RObject data(data_);
+    
+    int_vector dim;
+    if (data.hasAttribute("dim"))
+        dim = as<int_vector>(data.attr("dim"));
+    else
+    {
+        dim = int_vector(1);
+        dim[0] = static_cast<int>(Rf_xlength(data_));
+    }
+    
+    ArrayView<double> *view = (TYPEOF(data_) == REALSXP)
+        ? new ArrayView<double>(REAL(data_), dim)
+        : new ArrayView<double>(as<dbl_vector>(NumericVector(data_)), dim);
+    
+    if (data.hasAttribute("pixdim"))
+        view->setPixelDimensions(as<dbl_vector>(data.attr("pixdim")));
+    
+    return view;
 }
 
 Kernel * kernelFromElements (SEXP kernel_)
@@ -134,7 +164,7 @@ END_RCPP
 RcppExport SEXP resample (SEXP data_, SEXP kernel_, SEXP samplingScheme_, SEXP threads_)
 {
 BEGIN_RCPP
-    Array<double> *array = arrayFromData(data_);
+    ArrayView<double> *array = arrayViewFromData(data_);
     Kernel *kernel = kernelFromElements(kernel_);
     Resampler resampler(array, kernel);
 
@@ -169,7 +199,7 @@ END_RCPP
 RcppExport SEXP morph (SEXP data_, SEXP kernel_, SEXP elementOp_, SEXP mergeOp_, SEXP restrictions_, SEXP renormalise_)
 {
 BEGIN_RCPP
-    Array<double> *array = arrayFromData(data_);
+    ArrayView<double> *array = arrayViewFromData(data_);
     
     Array<double> *kernelArray = arrayFromData(kernel_);
     DiscreteKernel *kernel = new DiscreteKernel(kernelArray);
@@ -226,7 +256,7 @@ END_RCPP
 RcppExport SEXP connected_components (SEXP data_, SEXP kernel_)
 {
 BEGIN_RCPP
-    Array<double> *array = arrayFromData(data_);
+    ArrayView<double> *array = arrayViewFromData(data_);
     
     Array<double> *kernelArray = arrayFromData(kernel_);
     DiscreteKernel *kernel = new DiscreteKernel(kernelArray);
@@ -240,7 +270,7 @@ END_RCPP
 RcppExport SEXP distance_transform (SEXP data_, SEXP usePixdim_, SEXP threads_)
 {
 BEGIN_RCPP
-    Array<double> *array = arrayFromData(data_);
+    ArrayView<double> *array = arrayViewFromData(data_);
 #ifdef _OPENMP
     if (!Rf_isNull(threads_) && as<int>(threads_) > 0)
         omp_set_num_threads(as<int>(threads_));

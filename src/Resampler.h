@@ -93,7 +93,7 @@ public:
 class Resampler
 {
 protected:
-    const Array<double> *original;
+    const ArrayView<double> *original;
     Array<double> *working;
     
     Kernel *kernel;
@@ -122,7 +122,7 @@ public:
     Resampler ()
         : original(NULL), working(NULL), kernel(NULL) {}
     
-    Resampler (const Array<double> *original, Kernel * const kernel)
+    Resampler (const ArrayView<double> *original, Kernel * const kernel)
         : original(original), working(NULL), kernel(kernel)
     {
         kernelWidth = static_cast<int>(floor(2.0 * kernel->getSupportMax()));

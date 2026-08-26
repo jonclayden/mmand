@@ -9,7 +9,7 @@
 class Componenter
 {
 private:
-    Array<double> *original;
+    ArrayView<double> *original;
     DiscreteKernel *kernel;
     
     std::vector<int> currentLoc;
@@ -18,7 +18,7 @@ private:
     std::vector<int> labels;
     
 public:
-    Componenter (Array<double> * const original, DiscreteKernel * const kernel)
+    Componenter (ArrayView<double> * const original, DiscreteKernel * const kernel)
         : original(original), kernel(kernel) {}
     
     ~Componenter ()

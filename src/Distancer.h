@@ -6,11 +6,11 @@
 class Distancer
 {
 private:
-    Array<double> *original;
+    ArrayView<double> *original;
     bool usePixdim;
     
 public:
-    Distancer (Array<double> * const original, const bool usePixdim)
+    Distancer (ArrayView<double> * const original, const bool usePixdim)
         : original(original), usePixdim(usePixdim) {}
     
     ~Distancer ()

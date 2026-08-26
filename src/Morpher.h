@@ -17,7 +17,7 @@ enum MergeOp { SumOp, MinOp, MaxOp, MeanOp, MedianOp, AllOp, AnyOp };
 class Morpher
 {
 private:
-    Array<double> *original;
+    ArrayView<double> *original;
     DiscreteKernel *kernel;
     
     ElementOp elementOp;
@@ -41,7 +41,7 @@ private:
     double mergeValues ();
     
 public:
-    Morpher (Array<double> * const original, DiscreteKernel * const kernel, const ElementOp elementOp, const MergeOp mergeOp)
+    Morpher (ArrayView<double> * const original, DiscreteKernel * const kernel, const ElementOp elementOp, const MergeOp mergeOp)
         : original(original), kernel(kernel), elementOp(elementOp), mergeOp(mergeOp), renormalise(true)
     {
         this->immediateNeighbourhood = original->getNeighbourhood(3);
