@@ -133,6 +133,7 @@ void Array<DataType>::flattenIndex (const std::vector<int> &loc, size_t &result)
         
         case 4:
         result = loc[0] + dims[0] * (loc[1] + dims[1] * (loc[2] + dims[2] * loc[3]));
+        break;
         
         default:
         {
