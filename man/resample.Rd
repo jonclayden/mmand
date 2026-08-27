@@ -28,8 +28,9 @@ each resampled value, or the name of one.}
 \item{pointType}{A string giving the type of the point specification being
 used. Usually can be left as \code{"auto"}.}
 
-\item{threads}{If a positive integer, and the package is compiled with
-OpenMP support, the number of threads to use during the calculation.}
+\item{threads}{If a positive integer, and a parallel backend is available,
+the number of threads to use during the calculation. The default is
+serial (single-threaded) execution.}
 
 \item{factor}{A vector of scale factors, which will be recycled to the
 dimensionality of \code{x}.}

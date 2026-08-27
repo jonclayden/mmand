@@ -19,8 +19,9 @@
 #'   is returned, such that distances from the region boundary are negative
 #'   within the region and positive outside. Otherwise, distances are zero
 #'   within the region.
-#' @param threads If a positive integer, and the package is compiled with
-#'   OpenMP support, the number of threads to use during the calculation.
+#' @param threads If a positive integer, and a parallel backend is available,
+#'   the number of threads to use during the calculation. The default is
+#'   serial (single-threaded) execution.
 #' @return An array of the same dimension as the original, whose elements give
 #'   the Euclidean distance from that element to the nearest "on" element in
 #'   the original.

@@ -55,6 +55,10 @@ where the kernel will be applied.}
 \code{"sum"}, the sum will be renormalised relative to the sum over the
 visited part of the kernel. This avoids low-intensity bands around the
 edges of a morphed image.}
+
+\item{threads}{If a positive integer, and a parallel backend is available,
+the number of threads to use during the calculation. The default is
+serial (single-threaded) execution.}
 }
 \value{
 A morphed array with the same dimensions as the original array.

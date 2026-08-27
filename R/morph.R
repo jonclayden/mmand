@@ -37,6 +37,9 @@
 #'   \code{"sum"}, the sum will be renormalised relative to the sum over the
 #'   visited part of the kernel. This avoids low-intensity bands around the
 #'   edges of a morphed image.
+#' @param threads If a positive integer, and a parallel backend is available,
+#'   the number of threads to use during the calculation. The default is
+#'   serial (single-threaded) execution.
 #' @param \dots Additional arguments to methods.
 #' @return A morphed array with the same dimensions as the original array.
 #' 
@@ -55,7 +58,7 @@ morph <- function (x, kernel, ...)
 
 #' @rdname morph
 #' @export
-morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","=="), merge = c("sum","min","max","mean","median","all","any"), value = NULL, valueNot = NULL, nNeighbours = NULL, nNeighboursNot = NULL, renormalise = TRUE, ...)
+morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","=="), merge = c("sum","min","max","mean","median","all","any"), value = NULL, valueNot = NULL, nNeighbours = NULL, nNeighboursNot = NULL, renormalise = TRUE, threads = getOption("mmand.threads"), ...)
 {
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
@@ -79,7 +82,7 @@ morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","==")
     
     restrictions <- list(value=as.double(value), valueNot=as.double(valueNot), nNeighbours=as.integer(nNeighbours), nNeighboursNot=as.integer(nNeighboursNot))
     
-    returnValue <- .Call(C_morph, x, kernel, operator, merge, restrictions, renormalise)
+    returnValue <- .Call(C_morph, x, kernel, operator, merge, restrictions, renormalise, threads)
     
     if (length(dim(x)) > 1)
         dim(returnValue) <- dim(x)
