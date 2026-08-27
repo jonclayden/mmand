@@ -1,6 +1,5 @@
 #include <Rcpp.h>
 
-#include "Parallel.h"
 #include "Resampler.h"
 
 // Presharpen data (i.e., calculate spline coefficients) along a single line
@@ -113,29 +112,33 @@ const std::vector<double> & Resampler::run (const Rcpp::NumericMatrix &locations
     presharpen();
     
     samples.resize(nSamples);
-    
-    PARALLEL_LOOP_START(k, nSamples)
+
+    imply::parallelFor(nSamples, threads, [&](size_t begin, size_t end)
+    {
         int_vector base(nDims);
         dbl_vector offset(nDims);
-        
-        for (int i=0; i<nDims; i++)
+
+        for (size_t k=begin; k<end; k++)
         {
-            base[i] = static_cast<int>(kernelWidth < 2 ? round(locations(k,i)) : floor(locations(k,i))) - baseOffset;
-            offset[i] = locations(k,i) - static_cast<double>(base[i]);
-            if (base[i] < 0)
+            for (int i=0; i<nDims; i++)
             {
-                offset[i] += static_cast<double>(base[i]);
-                base[i] = 0;
+                base[i] = static_cast<int>(kernelWidth < 2 ? round(locations(k,i)) : floor(locations(k,i))) - baseOffset;
+                offset[i] = locations(k,i) - static_cast<double>(base[i]);
+                if (base[i] < 0)
+                {
+                    offset[i] += static_cast<double>(base[i]);
+                    base[i] = 0;
+                }
+                else if (base[i] >= dims[i])
+                {
+                    offset[i] += static_cast<double>(base[i]) - dims[i] + 1.0;
+                    base[i] = dims[i] - 1;
+                }
             }
-            else if (base[i] >= dims[i])
-            {
-                offset[i] += static_cast<double>(base[i]) - dims[i] + 1.0;
-                base[i] = dims[i] - 1;
-            }
+            samples[k] = samplePoint(base, offset, nDims-1);
         }
-        samples[k] = samplePoint(base, offset, nDims-1);
-    PARALLEL_LOOP_END
-    
+    });
+
     return samples;
 }
 
@@ -151,12 +154,16 @@ const std::vector<double> & Resampler::run (const std::vector<dbl_vector> &locat
     {
         dims[i] = locations[i].size();
         Array<double> *result = new Array<double>(dims, NA_REAL);
-        
-        PARALLEL_LOOP_START(j, working->countLines(i))
-            CachedInterpolant interpolant(working->beginLine(j,i), working->endLine(j,i));
-            interpolate(interpolant, locations[i], result->beginLine(j,i));
-        PARALLEL_LOOP_END
-        
+
+        imply::parallelFor(working->countLines(i), threads, [&](size_t begin, size_t end)
+        {
+            for (size_t j=begin; j<end; j++)
+            {
+                CachedInterpolant interpolant(working->beginLine(j,i), working->endLine(j,i));
+                interpolate(interpolant, locations[i], result->beginLine(j,i));
+            }
+        });
+
         delete working;
         working = result;
     }

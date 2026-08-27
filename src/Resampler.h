@@ -100,7 +100,8 @@ protected:
     int kernelWidth, baseOffset;
     double a, b, c;
     bool toPresharpen;
-    
+    int threads;
+
     dbl_vector samples;
     
     template <class InputIterator, class OutputIterator>
@@ -120,10 +121,10 @@ protected:
     
 public:
     Resampler ()
-        : original(NULL), working(NULL), kernel(NULL) {}
-    
+        : original(NULL), working(NULL), kernel(NULL), threads(0) {}
+
     Resampler (const ArrayView<double> *original, Kernel * const kernel)
-        : original(original), working(NULL), kernel(kernel)
+        : original(original), working(NULL), kernel(kernel), threads(0)
     {
         kernelWidth = static_cast<int>(floor(2.0 * kernel->getSupportMax()));
         baseOffset = std::max(0, kernelWidth/2 - 1);
@@ -161,7 +162,10 @@ public:
         delete working;
         delete kernel;
     }
-    
+
+    // threads <= 0 means serial, matching imply::parallelFor's own convention
+    void setThreads (const int threads) { this->threads = threads; }
+
     const std::vector<double> & run (const Rcpp::NumericMatrix &locations);
     
     const std::vector<double> & run (const std::vector<dbl_vector> &locations);
