@@ -6,12 +6,15 @@
 #include "Resampler.h"
 #include "Morpher.h"
 
-#ifdef _OPENMP
-#include <omp.h>
-#endif
-
 using namespace Rcpp;
 using namespace std;
+
+// threads_ is NULL (no argument given) or an R integer; either way this
+// normalises to imply::parallelFor's own convention, where <= 0 means serial
+int resolveThreads (SEXP threads_)
+{
+    return Rf_isNull(threads_) ? 0 : as<int>(threads_);
+}
 
 Array<double> * arrayFromData (SEXP data_)
 {
@@ -170,12 +173,9 @@ BEGIN_RCPP
 
     List samplingScheme(samplingScheme_);
     string schemeType = as<string>(samplingScheme["type"]);
-    
-#ifdef _OPENMP
-    if (!Rf_isNull(threads_) && as<int>(threads_) > 0)
-        omp_set_num_threads(as<int>(threads_));
-#endif
-    
+
+    resampler.setThreads(resolveThreads(threads_));
+
     if (schemeType.compare("general") == 0)
     {
         NumericMatrix points = samplingScheme["points"];
@@ -196,7 +196,7 @@ BEGIN_RCPP
 END_RCPP
 }
 
-RcppExport SEXP morph (SEXP data_, SEXP kernel_, SEXP elementOp_, SEXP mergeOp_, SEXP restrictions_, SEXP renormalise_)
+RcppExport SEXP morph (SEXP data_, SEXP kernel_, SEXP elementOp_, SEXP mergeOp_, SEXP restrictions_, SEXP renormalise_, SEXP threads_)
 {
 BEGIN_RCPP
     ArrayView<double> *array = arrayViewFromData(data_);
@@ -248,6 +248,7 @@ BEGIN_RCPP
     morpher.setValidNeighbourhoods(as<int_vector>(restrictions["nNeighbours"]), as<int_vector>(restrictions["nNeighboursNot"]));
     morpher.setValidValues(as<dbl_vector>(restrictions["value"]), as<dbl_vector>(restrictions["valueNot"]));
     morpher.shouldRenormalise(as<bool>(renormalise_));
+    morpher.setThreads(resolveThreads(threads_));
     vector<double> &samples = morpher.run();
     return wrap(samples);
 END_RCPP
@@ -271,11 +272,8 @@ RcppExport SEXP distance_transform (SEXP data_, SEXP usePixdim_, SEXP threads_)
 {
 BEGIN_RCPP
     ArrayView<double> *array = arrayViewFromData(data_);
-#ifdef _OPENMP
-    if (!Rf_isNull(threads_) && as<int>(threads_) > 0)
-        omp_set_num_threads(as<int>(threads_));
-#endif
     Distancer distancer(array, as<bool>(usePixdim_));
+    distancer.setThreads(resolveThreads(threads_));
     Array<double> *distances = distancer.run();
     SEXP result = wrap(distances->getData());
     delete distances;
@@ -289,7 +287,7 @@ static R_CallMethodDef callMethods[] = {
     { "get_neighbourhood",      (DL_FUNC) &get_neighbourhood,       2 },
     { "sample_kernel",          (DL_FUNC) &sample_kernel,           2 },
     { "resample",               (DL_FUNC) &resample,                4 },
-    { "morph",                  (DL_FUNC) &morph,                   6 },
+    { "morph",                  (DL_FUNC) &morph,                   7 },
     { "connected_components",   (DL_FUNC) &connected_components,    2 },
     { "distance_transform",     (DL_FUNC) &distance_transform,      3 },
     { NULL, NULL, 0 }

@@ -7,6 +7,14 @@
 typedef std::vector<double> dbl_vector;
 typedef std::vector<int>    int_vector;
 
+// Some functions really need to be inlined for performance reasons, so force
+// the compiler to do so, rather than just hinting
+#if defined(__GNUC__) || defined(__clang__)
+#define MMAND_ALWAYS_INLINE __attribute__((always_inline)) inline
+#else
+#define MMAND_ALWAYS_INLINE inline
+#endif
+
 enum ElementOp { PlusOp, MinusOp, MultiplyOp, IdentityOp, OneOp, ZeroOp, EqualOp };
 enum MergeOp { SumOp, MinOp, MaxOp, MeanOp, MedianOp, AllOp, AnyOp };
 
@@ -24,25 +32,28 @@ private:
     MergeOp mergeOp;
     
     Neighbourhood immediateNeighbourhood;
-    int_vector currentLoc;
     
     dbl_vector includedValues, excludedValues;
     int_vector includedNeighbourhoods, excludedNeighbourhoods;
     
     bool renormalise;
+    int threads;
     
-    dbl_vector values;
     dbl_vector samples;
     
-    bool meetsRestrictions (const size_t n);
+    // Take the per-voxel accumulator state (values, currentLoc) as explicit
+    // parameters rather than instance members, so that run() can give each
+    // parallel chunk its own private copy instead of sharing one across
+    // threads
+    bool meetsRestrictions (const size_t n, int_vector &currentLoc) const;
     
-    void resetValues ();
-    void accumulateValue (double value);
-    double mergeValues ();
+    static MMAND_ALWAYS_INLINE void resetValues (dbl_vector &values, const MergeOp mergeOp);
+    static MMAND_ALWAYS_INLINE void accumulateValue (dbl_vector &values, const MergeOp mergeOp, const double value);
+    static MMAND_ALWAYS_INLINE double mergeValues (dbl_vector &values, const MergeOp mergeOp);
     
 public:
     Morpher (ArrayView<double> * const original, DiscreteKernel * const kernel, const ElementOp elementOp, const MergeOp mergeOp)
-        : original(original), kernel(kernel), elementOp(elementOp), mergeOp(mergeOp), renormalise(true)
+        : original(original), kernel(kernel), elementOp(elementOp), mergeOp(mergeOp), renormalise(true), threads(0)
     {
         this->immediateNeighbourhood = original->getNeighbourhood(3);
     }
@@ -68,6 +79,12 @@ public:
     void shouldRenormalise (const bool renormalise)
     {
         this->renormalise = renormalise;
+    }
+    
+    // threads <= 0 means serial, matching imply::parallelFor's own convention
+    void setThreads (const int threads)
+    {
+        this->threads = threads;
     }
     
     dbl_vector & run ();

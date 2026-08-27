@@ -13,6 +13,7 @@ protected:
     std::vector<double> values;                     // surviving kernel values, in kernel order
     std::vector<ptrdiff_t> offsets;                 // matching flat offsets into the source array
     std::vector<std::vector<int>> relativeLocs;     // matching per-dimension offsets, for boundary checks
+    std::vector<int> minRel, maxRel;                // per-dimension min/max of relativeLocs, across surviving elements only
 
 public:
     PreparedKernel (Array<double> * const kernelArray, const std::vector<size_t> &sourceStrides,
@@ -50,7 +51,16 @@ public:
         std::vector<int> loc(nDims);
         for (int i=0; i<nDims; i++)
             loc[i] = -extremes[i];
-        
+
+        // Initialised inverted, so that a kernel with no surviving elements
+        // at all (identity.size() == 0) leaves them in a well-defined, if
+        // meaningless, state -- nothing reads them in that case anyway,
+        // since the k loop they'd gate never runs
+        minRel = extremes;
+        maxRel.resize(nDims);
+        for (int i=0; i<nDims; i++)
+            maxRel[i] = -extremes[i];
+
         for (size_t k=0; k<kernelSize; k++)
         {
             const double value = kernelArray->at(k);
@@ -59,8 +69,14 @@ public:
                 values.push_back(value);
                 offsets.push_back(static_cast<ptrdiff_t>(walker.offset() - centreOffset));
                 relativeLocs.push_back(loc);
+
+                for (int i=0; i<nDims; i++)
+                {
+                    if (loc[i] < minRel[i]) minRel[i] = loc[i];
+                    if (loc[i] > maxRel[i]) maxRel[i] = loc[i];
+                }
             }
-            
+
             if (k + 1 < kernelSize)
             {
                 walker.next();
@@ -78,6 +94,15 @@ public:
     double value (const size_t i) const { return values[i]; }
     ptrdiff_t offset (const size_t i) const { return offsets[i]; }
     const std::vector<int> & relativeLoc (const size_t i) const { return relativeLocs[i]; }
+
+    // Per-dimension min/max relative location among the surviving elements
+    // only -- the kernel's actual contributing footprint, which may be
+    // narrower than, or asymmetric within, its nominal bounding box. Used to
+    // precompute the interior region within which every surviving offset is
+    // guaranteed in-bounds, so the per-element boundary check can be skipped
+    // there entirely (see Morpher::run())
+    const std::vector<int> & minRelativeLoc () const { return minRel; }
+    const std::vector<int> & maxRelativeLoc () const { return maxRel; }
 };
 
 #endif
