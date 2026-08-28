@@ -74,32 +74,11 @@ void ArrayGeometry::flattenIndex (const std::vector<int> &loc, size_t &result) c
 {
     const std::vector<size_t> &strides = raster.strides();
     
-    // Dimensionalities 1-4 are most common so treat them as special cases for speed
-    switch (nDims)
-    {
-        case 1:
-        result = loc[0];
-        break;
-        
-        case 2:
-        result = loc[0] + dims[0] * loc[1];
-        break;
-        
-        case 3:
-        result = loc[0] + dims[0] * (loc[1] + dims[1] * loc[2]);
-        break;
-        
-        case 4:
-        result = loc[0] + dims[0] * (loc[1] + dims[1] * (loc[2] + dims[2] * loc[3]));
-        break;
-        
-        default:
-        {
-            result = loc[0];
-            for (int i=1; i<nDims; i++)
-                result += loc[i] * strides[i];
-        }
-    }
+    // There were previously manually-unrolled special cases for
+    // dimensionalities 1-4, but testing indicated no measurable benefit
+    result = loc[0];
+    for (int i=1; i<nDims; i++)
+        result += loc[i] * strides[i];
 }
 
 void ArrayGeometry::expandIndex (const size_t &loc, std::vector<int> &result) const
