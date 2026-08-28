@@ -72,7 +72,7 @@ void Resampler::interpolate (const CachedInterpolant data, const std::vector<dou
 
 // Recursive function for sampling at a particular location in space
 // Starts at dim=(image dimensionality) and works down towards zero
-double Resampler::samplePoint (const std::vector<int> &base, const std::vector<double> &offset, const int dim)
+double Resampler::samplePoint (std::vector<int> &base, const std::vector<double> &offset, const int dim, double *scratch)
 {
     double result;
     
@@ -87,16 +87,23 @@ double Resampler::samplePoint (const std::vector<int> &base, const std::vector<d
     }
     else
     {
-        std::vector<double> elements;
+        // This level's own row of scratch -- distinct from every row a
+        // recursive call below it will use, since those are indexed by
+        // dim-1 downwards, so writes here and below never alias
+        double * const elements = scratch + dim * kernelWidth;
+        int count = 0;
+        
         const std::vector<int> &dims = working->getDimensions();
+        const int savedBase = base[dim];
         for (int i=0; i<kernelWidth; i++)
         {
-            std::vector<int> temp = base;
-            temp[dim] += i;
-            if (temp[dim] < dims[dim])
-                elements.push_back(samplePoint(temp, offset, dim-1));
+            base[dim] = savedBase + i;
+            if (base[dim] < dims[dim])
+                elements[count++] = samplePoint(base, offset, dim-1, scratch);
         }
-        result = interpolate(UncachedInterpolant<std::vector<double>::iterator>(elements.begin(),elements.end()), offset[dim]);
+        base[dim] = savedBase;
+        
+        result = interpolate(UncachedInterpolant<double*>(elements, elements+count), offset[dim]);
     }
     
     return result;
@@ -117,6 +124,7 @@ const std::vector<double> & Resampler::run (const Rcpp::NumericMatrix &locations
     {
         int_vector base(nDims);
         dbl_vector offset(nDims);
+        dbl_vector scratch(static_cast<size_t>(nDims) * kernelWidth);
 
         for (size_t k=begin; k<end; k++)
         {
@@ -135,7 +143,7 @@ const std::vector<double> & Resampler::run (const Rcpp::NumericMatrix &locations
                     base[i] = dims[i] - 1;
                 }
             }
-            samples[k] = samplePoint(base, offset, nDims-1);
+            samples[k] = samplePoint(base, offset, nDims-1, scratch.data());
         }
     });
 

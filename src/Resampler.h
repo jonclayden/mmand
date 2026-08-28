@@ -125,7 +125,14 @@ protected:
     template <class OutputIterator>
     void interpolate (const CachedInterpolant data, const std::vector<double> &locs, OutputIterator result);
     
-    double samplePoint (const std::vector<int> &base, const std::vector<double> &offset, const int dim);
+    // base is mutated in place and restored around each recursive call
+    // (nothing downstream needs its pre-mutation value once the call
+    // returns), and scratch is a per-sample working buffer -- nDims*kernelWidth
+    // doubles, owned by the caller -- used to collect each recursion level's
+    // candidate values in its own row. Together these mean no allocation
+    // happens anywhere in the recursion itself, which matters since it runs
+    // once per output sample
+    double samplePoint (std::vector<int> &base, const std::vector<double> &offset, const int dim, double *scratch);
     
 public:
     Resampler ()
