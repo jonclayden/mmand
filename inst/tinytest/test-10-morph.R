@@ -1,5 +1,7 @@
 fan <- loder::readPng(system.file("images", "fan-small.png", package="mmand"))
 
+options(mmand.threads=2L)
+
 # Binary mathematical morphology
 data <- c(0,0,1,0,0,0,1,1,1,0,0)
 kernel <- c(1,1,1)
@@ -13,6 +15,16 @@ expect_equal(erode(data,c(0,1,1)), c(0,0,0,0,0,0,1,1,0,0,0))
 expect_equal(dilate(data,c(0,1,1)), c(0,0,1,1,0,0,1,1,1,1,0))
 expect_equal(erode(data,c(1,0,1)), c(0,0,0,0,0,0,0,1,0,0,0))
 expect_equal(dilate(data,c(1,0,1)), c(0,1,0,1,0,1,1,1,1,1,0))
+
+# All/any merge operations
+data2 <- c(1,1,0,1,1)
+kernel2 <- c(1,1,1)
+expect_equal(morph(data2,kernel2,operator="i",merge="all"), c(1,0,0,0,1))
+expect_equal(morph(data2,kernel2,operator="i",merge="any"), c(1,1,1,1,1))
+
+# Sum/mean where only one kernel element is in bounds, at either end of the array
+expect_equal(morph(7,c(1,1,1),operator="i",merge="sum",renormalise=FALSE), 7)
+expect_equal(morph(7,c(1,1,1),operator="i",merge="mean"), 7)
 
 data <- matrix(0, nrow=3, ncol=3)
 data[2,2] <- 1
