@@ -70,9 +70,17 @@ public:
         len = end - start;
         if (len > 1)
         {
-            prestart = 2*(*start) - (*(++start));
+            // Split into separate statements rather than the equivalent
+            // single-expression form (2*(*start) - (*(++start))), which reads
+            // and modifies the local `start` parameter with no sequence
+            // point between the two and so is undefined behaviour -- latent
+            // for iterator types with overloaded operators, but visible as
+            // -Wunsequenced once IteratorType is a raw pointer
+            const double first = *start;
+            prestart = 2*first - *(++start);
             --end;
-            postend = 2*(*end) - (*(--end));
+            const double last = *end;
+            postend = 2*last - *(--end);
         }
     }
     
