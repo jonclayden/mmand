@@ -15,6 +15,10 @@ typedef std::vector<int>    int_vector;
 #define MMAND_ALWAYS_INLINE inline
 #endif
 
+// Needs MMAND_ALWAYS_INLINE and dbl_vector, declared just above; doesn't
+// need ElementOp/MergeOp, so it can come before those are declared below
+#include "MergeAccumulator.h"
+
 enum ElementOp { PlusOp, MinusOp, MultiplyOp, IdentityOp, OneOp, ZeroOp, EqualOp };
 enum MergeOp { SumOp, MinOp, MaxOp, MeanOp, MedianOp, AllOp, AnyOp };
 
@@ -41,15 +45,21 @@ private:
     
     dbl_vector samples;
     
-    // Take the per-voxel accumulator state (values, currentLoc) as explicit
-    // parameters rather than instance members, so that run() can give each
-    // parallel chunk its own private copy instead of sharing one across
-    // threads
+    // Takes currentLoc as an explicit parameter rather than an instance
+    // member, so that run() can give each parallel chunk its own private
+    // copy instead of sharing one across threads
     bool meetsRestrictions (const size_t n, int_vector &currentLoc) const;
     
-    static MMAND_ALWAYS_INLINE void resetValues (dbl_vector &values, const MergeOp mergeOp);
-    static MMAND_ALWAYS_INLINE void accumulateValue (dbl_vector &values, const MergeOp mergeOp, const double value);
-    static MMAND_ALWAYS_INLINE double mergeValues (dbl_vector &values, const MergeOp mergeOp);
+    // The per-voxel loop, dispatched to once per MergeOp by run() (see
+    // Morpher.cpp) so that each merge operation gets its own accumulator
+    // type -- a single running double for Min/Max/All/Any, a running sum and
+    // count for Sum/Mean, and only Median actually needing a vector -- rather
+    // than routing all seven through the same std::vector<double>. Defined
+    // entirely in Morpher.cpp, where every instantiation happens
+    template <typename Accumulator>
+    void runImpl (const PreparedKernel &preparedKernel, const int_vector &dims, const int nDims,
+                   const size_t nSamples, const int_vector &loInterior, const int_vector &hiInterior,
+                   const double kernelSum);
     
 public:
     Morpher (ArrayView<double> * const original, DiscreteKernel * const kernel, const ElementOp elementOp, const MergeOp mergeOp)

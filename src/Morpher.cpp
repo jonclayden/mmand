@@ -77,110 +77,12 @@ bool Morpher::meetsRestrictions (const size_t n, int_vector &currentLoc) const
     return true;
 }
 
-MMAND_ALWAYS_INLINE void Morpher::resetValues (dbl_vector &values, const MergeOp mergeOp)
+template <typename Accumulator>
+void Morpher::runImpl (const PreparedKernel &preparedKernel, const int_vector &dims, const int nDims,
+                        const size_t nSamples, const int_vector &loInterior, const int_vector &hiInterior,
+                        const double kernelSum)
 {
-    values.clear();
-    if (mergeOp == MinOp)
-        values.push_back(R_PosInf);
-    else if (mergeOp == MaxOp)
-        values.push_back(R_NegInf);
-    else if (mergeOp == AllOp)
-        values.push_back(1.0);
-    else if (mergeOp == AnyOp)
-        values.push_back(0.0);
-}
-
-MMAND_ALWAYS_INLINE void Morpher::accumulateValue (dbl_vector &values, const MergeOp mergeOp, const double value)
-{
-    if (R_IsNA(value))
-        return;
-    
-    if (mergeOp == MinOp && value < values[0])
-        values[0] = value;
-    else if (mergeOp == MaxOp && value > values[0])
-        values[0] = value;
-    else if (mergeOp == AllOp && value == 0.0)
-        values[0] = 0.0;
-    else if (mergeOp == AnyOp && value != 0.0)
-        values[0] = 1.0;
-    else if (mergeOp != MinOp && mergeOp != MaxOp && mergeOp != AllOp && mergeOp != AnyOp)
-        values.push_back(value);
-}
-
-MMAND_ALWAYS_INLINE double Morpher::mergeValues (dbl_vector &values, const MergeOp mergeOp)
-{
-    if (values.size() == 0)
-        return NA_REAL;
-    else if (values.size() == 1)
-        return values[0];
-    else
-    {
-        switch (mergeOp)
-        {
-            case SumOp:
-            {
-                double sum = 0.0;
-                for (size_t l=0; l<values.size(); l++)
-                    sum += values[l];
-                return sum;
-            }
-            
-            case MeanOp:
-            {
-                double sum = 0.0;
-                for (size_t l=0; l<values.size(); l++)
-                    sum += values[l];
-                return (sum / static_cast<double>(values.size()));
-            }
-            
-            case MedianOp:
-            {
-                int middleIndex = values.size() / 2;
-                std::partial_sort(values.begin(), values.begin()+middleIndex+1, values.end());
-                if (values.size() % 2 == 0)
-                    return ((values[middleIndex-1] + values[middleIndex]) / 2.0);
-                else
-                    return values[middleIndex];
-            }
-            
-            default:
-            return NA_REAL;
-        }
-    }
-    
-    return NA_REAL;
-}
-
-std::vector<double> & Morpher::run ()
-{
-    Array<double> * kernelArray = kernel->getArray();
-    PreparedKernel preparedKernel(kernelArray, original->getStrides(), elementOp, mergeOp);
     const size_t preparedSize = preparedKernel.size();
-    
-    const int_vector &dims = original->getDimensions();
-    int nDims = original->getDimensionality();
-    const size_t nSamples = original->size();
-    samples.resize(nSamples);
-    
-    double kernelSum = 0.0;
-    if (renormalise && mergeOp == SumOp)
-    {
-        for (size_t k=0; k<kernelArray->size(); k++)
-            kernelSum += kernelArray->at(k);
-    }
-    
-    // A voxel is "interior" if every surviving kernel offset, added to its
-    // location, is guaranteed to stay in bounds in every dimension -- using
-    // the kernel's actual (possibly asymmetric) contributing footprint from
-    // PreparedKernel, not just its nominal radius. For such a voxel the
-    // per-element, per-dimension bounds check below is redundant and can be
-    // skipped entirely; only genuinely boundary-adjacent voxels still pay it
-    int_vector loInterior(nDims), hiInterior(nDims);
-    for (int j=0; j<nDims; j++)
-    {
-        loInterior[j] = -preparedKernel.minRelativeLoc()[j];
-        hiInterior[j] = dims[j] - preparedKernel.maxRelativeLoc()[j];
-    }
 
     // Each voxel's result depends only on the (read-only) input and the
     // kernel, so the operation is embarrassingly parallel. The scalars below
@@ -190,7 +92,7 @@ std::vector<double> & Morpher::run ()
     // across iterations the same way they would be as plain locals
     imply::parallelFor(nSamples, threads, [&, nDims, elementOp = elementOp, mergeOp = mergeOp, renormalise = renormalise, kernelSum, preparedSize](size_t begin, size_t end)
     {
-        dbl_vector values;
+        Accumulator acc;
         int_vector currentLoc(nDims);
         double visitedKernelSum;
         
@@ -202,7 +104,7 @@ std::vector<double> & Morpher::run ()
                 continue;
             }
             
-            resetValues(values, mergeOp);
+            acc.reset();
             original->expandIndex(i, currentLoc);
             
             visitedKernelSum = 0.0;
@@ -241,31 +143,31 @@ std::vector<double> & Morpher::run ()
                     switch (elementOp)
                     {
                         case PlusOp:
-                        accumulateValue(values, mergeOp, original->at(i+preparedKernel.offset(k)) + kernelValue);
+                        acc.accumulate(original->at(i+preparedKernel.offset(k)) + kernelValue);
                         break;
                         
                         case MinusOp:
-                        accumulateValue(values, mergeOp, original->at(i+preparedKernel.offset(k)) - kernelValue);
+                        acc.accumulate(original->at(i+preparedKernel.offset(k)) - kernelValue);
                         break;
                         
                         case MultiplyOp:
-                        accumulateValue(values, mergeOp, original->at(i+preparedKernel.offset(k)) * kernelValue);
+                        acc.accumulate(original->at(i+preparedKernel.offset(k)) * kernelValue);
                         break;
                         
                         case IdentityOp:
-                        accumulateValue(values, mergeOp, original->at(i+preparedKernel.offset(k)));
+                        acc.accumulate(original->at(i+preparedKernel.offset(k)));
                         break;
                         
                         case OneOp:
-                        accumulateValue(values, mergeOp, 1.0);
+                        acc.accumulate(1.0);
                         break;
                         
                         case ZeroOp:
-                        accumulateValue(values, mergeOp, 0.0);
+                        acc.accumulate(0.0);
                         break;
                         
                         case EqualOp:
-                        accumulateValue(values, mergeOp, original->at(i+preparedKernel.offset(k)) == kernelValue ? 1.0 : 0.0);
+                        acc.accumulate(original->at(i+preparedKernel.offset(k)) == kernelValue ? 1.0 : 0.0);
                         break;
                     }
                     
@@ -274,7 +176,7 @@ std::vector<double> & Morpher::run ()
                 }
             }
             
-            samples[i] = mergeValues(values, mergeOp);
+            samples[i] = acc.merge();
             
             if (renormalise && mergeOp == SumOp)
             {
@@ -285,6 +187,71 @@ std::vector<double> & Morpher::run ()
             }
         }
     });
+}
+
+std::vector<double> & Morpher::run ()
+{
+    Array<double> * kernelArray = kernel->getArray();
+    PreparedKernel preparedKernel(kernelArray, original->getStrides(), elementOp, mergeOp);
+    
+    const int_vector &dims = original->getDimensions();
+    int nDims = original->getDimensionality();
+    const size_t nSamples = original->size();
+    samples.resize(nSamples);
+    
+    double kernelSum = 0.0;
+    if (renormalise && mergeOp == SumOp)
+    {
+        for (size_t k=0; k<kernelArray->size(); k++)
+            kernelSum += kernelArray->at(k);
+    }
+    
+    // A voxel is "interior" if every surviving kernel offset, added to its
+    // location, is guaranteed to stay in bounds in every dimension -- using
+    // the kernel's actual (possibly asymmetric) contributing footprint from
+    // PreparedKernel, not just its nominal radius. For such a voxel the
+    // per-element, per-dimension bounds check below is redundant and can be
+    // skipped entirely; only genuinely boundary-adjacent voxels still pay it
+    int_vector loInterior(nDims), hiInterior(nDims);
+    for (int j=0; j<nDims; j++)
+    {
+        loInterior[j] = -preparedKernel.minRelativeLoc()[j];
+        hiInterior[j] = dims[j] - preparedKernel.maxRelativeLoc()[j];
+    }
+    
+    // Dispatched once per call, not per voxel, to a version of the loop
+    // built around the accumulator that MergeOp actually needs (see
+    // MergeAccumulator.h)
+    switch (mergeOp)
+    {
+        case SumOp:
+        runImpl<SumAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+        
+        case MinOp:
+        runImpl<MinAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+        
+        case MaxOp:
+        runImpl<MaxAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+        
+        case MeanOp:
+        runImpl<MeanAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+        
+        case MedianOp:
+        runImpl<MedianAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+        
+        case AllOp:
+        runImpl<AllAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+        
+        case AnyOp:
+        runImpl<AnyAccumulator>(preparedKernel, dims, nDims, nSamples, loInterior, hiInterior, kernelSum);
+        break;
+    }
     
     return samples;
 }
