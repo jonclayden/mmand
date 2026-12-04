@@ -36,9 +36,14 @@ void Resampler::presharpen ()
     {
         for (int i=0; i<working->getDimensionality(); i++)
         {
-            // Note that a "line" is a set of locations varying only along one dimension
-            for (size_t j=0; j<working->countLines(i); j++)
-                presharpen(working->beginLine(j,i), working->endLine(j,i), working->beginLine(j,i));
+            // Note that a "line" is a set of locations varying only along one
+            // dimension. Each line is presharpened in place and independently
+            // of the others, so lines can be processed in parallel
+            imply::parallelFor(working->countLines(i), threads, [&](size_t begin, size_t end)
+            {
+                for (size_t j=begin; j<end; j++)
+                    presharpen(working->beginLine(j,i), working->endLine(j,i), working->beginLine(j,i));
+            });
         }
     }
 }
