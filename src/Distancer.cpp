@@ -2,9 +2,6 @@
 
 #include "Distancer.h"
 
-
-double initialTransform (const double &x) { return x == 0.0 ? R_PosInf : 0.0; }
-
 inline double intersectionPoint (const std::vector<double> &vec, const int &loc, const int &vertex, const double &sqPixdim)
 {
     // This is the solution (for x) to the equation
@@ -15,14 +12,14 @@ inline double intersectionPoint (const std::vector<double> &vec, const int &loc,
 
 Array<double> * Distancer::run ()
 {
-    // Transform the source array so that distances are zero within the region
-    // and infinite elsewhere
-    Array<double> *result = new Array<double>(*original);
-    std::transform(original->begin(), original->end(), result->begin(), initialTransform);
-    
-    const std::vector<int> &dims = original->getDimensions();
-    const int nDims = original->getDimensionality();
-    const std::vector<double> &pixdims = original->getPixelDimensions();
+    // The array already holds the initially transformed data, and is worked on
+    // in place from here
+    Array<double> *result = distances;
+    distances = NULL;
+
+    const std::vector<int> &dims = result->getDimensions();
+    const int nDims = result->getDimensionality();
+    const std::vector<double> &pixdims = result->getPixelDimensions();
     
     // This form is separable, so we apply it in one direction at a time
     for (int i=0; i<nDims; i++)

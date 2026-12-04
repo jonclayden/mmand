@@ -16,24 +16,37 @@ int resolveThreads (SEXP threads_)
     return Rf_isNull(threads_) ? 0 : as<int>(threads_);
 }
 
-Array<double> * arrayFromData (SEXP data_)
+// The dimensions of an R object, via imply, which rejects missing or negative
+// values and checks the total against the object's length. A vector with no
+// dim attribute is one-dimensional
+int_vector dimsFromData (SEXP data_)
 {
-    NumericVector data(data_);
+    const RObject data(data_);
+    const std::vector<imply::Extent> extents = imply::dimsOf(data);
+    imply::checkLength(data, extents);
     
-    int_vector dim;
-    if (data.hasAttribute("dim"))
-        dim = as<int_vector>(data.attr("dim"));
-    else
+    int_vector dim(extents.size());
+    for (size_t i=0; i<extents.size(); i++)
     {
-        dim = int_vector(1);
-        dim[0] = data.length();
+        if (extents[i] > static_cast<imply::Extent>(std::numeric_limits<int>::max()))
+            throw std::runtime_error("Array extent is too large");
+        dim[i] = static_cast<int>(extents[i]);
     }
-        
-    Array<double> *array = new Array<double>(dim, as<dbl_vector>(data));
-    
+    return dim;
+}
+
+void setPixdimFromData (ArrayGeometry *array, SEXP data_)
+{
+    const RObject data(data_);
     if (data.hasAttribute("pixdim"))
         array->setPixelDimensions(as<dbl_vector>(data.attr("pixdim")));
-    
+}
+
+Array<double> * arrayFromData (SEXP data_)
+{
+    const int_vector dim = dimsFromData(data_);
+    Array<double> *array = new Array<double>(dim, as<dbl_vector>(data_));
+    setPixdimFromData(array, data_);
     return array;
 }
 
@@ -45,25 +58,44 @@ Array<double> * arrayFromData (SEXP data_)
 // there, exactly as as<dbl_vector>() below would have made it anyway
 ArrayView<double> * arrayViewFromData (SEXP data_)
 {
-    RObject data(data_);
-    
-    int_vector dim;
-    if (data.hasAttribute("dim"))
-        dim = as<int_vector>(data.attr("dim"));
-    else
-    {
-        dim = int_vector(1);
-        dim[0] = static_cast<int>(Rf_xlength(data_));
-    }
+    const int_vector dim = dimsFromData(data_);
     
     ArrayView<double> *view = (TYPEOF(data_) == REALSXP)
         ? new ArrayView<double>(REAL(data_), dim)
         : new ArrayView<double>(as<dbl_vector>(NumericVector(data_)), dim);
     
-    if (data.hasAttribute("pixdim"))
-        view->setPixelDimensions(as<dbl_vector>(data.attr("pixdim")));
-    
+    setPixdimFromData(view, data_);
     return view;
+}
+
+// The starting point for the distance transform: zero within the region (any
+// nonzero element, including NA, as before) and infinite elsewhere. This is
+// built in a single pass straight from R's storage, whatever its type, so
+// neither a double-converted copy of a logical or integer source nor a
+// separate copy of a double one is needed first
+Array<double> * initialDistances (SEXP data_)
+{
+    const int_vector dim = dimsFromData(data_);
+    const size_t n = static_cast<size_t>(Rf_xlength(data_));
+    std::vector<double> values;
+    values.reserve(n);
+    
+    imply::dispatchType(data_, [&](auto tag, auto *ptr) -> SEXP {
+        typedef decltype(tag) Tag;
+        if constexpr (std::is_same<Tag,imply::ComplexTag>::value)
+            throw std::runtime_error("Complex arrays are not supported");
+        else
+        {
+            std::transform(ptr, ptr + n, std::back_inserter(values), [](const typename Tag::Type x) {
+                return x == 0 ? R_PosInf : 0.0;
+            });
+        }
+        return R_NilValue;
+    });
+    
+    Array<double> *array = new Array<double>(dim, std::move(values));
+    setPixdimFromData(array, data_);
+    return array;
 }
 
 Kernel * kernelFromElements (SEXP kernel_)
@@ -271,8 +303,7 @@ END_RCPP
 RcppExport SEXP distance_transform (SEXP data_, SEXP usePixdim_, SEXP threads_)
 {
 BEGIN_RCPP
-    ArrayView<double> *array = arrayViewFromData(data_);
-    Distancer distancer(array, as<bool>(usePixdim_));
+    Distancer distancer(initialDistances(data_), as<bool>(usePixdim_));
     distancer.setThreads(resolveThreads(threads_));
     Array<double> *distances = distancer.run();
     SEXP result = wrap(distances->getData());
