@@ -157,6 +157,10 @@ public:
     Array (const std::vector<int> &dims, const std::vector<DataType> &data)
         : ArrayGeometry(dims), data(data) {}
     
+    // Takes ownership of a vector built for the purpose, rather than copying it
+    Array (const std::vector<int> &dims, std::vector<DataType> &&data)
+        : ArrayGeometry(dims), data(std::move(data)) {}
+    
     Array (const Array<DataType> &other)
         : ArrayGeometry(other), data(other.data) {}
     
