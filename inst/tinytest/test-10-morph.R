@@ -1,4 +1,7 @@
-fan <- loder::readPng(system.file("images", "fan-small.png", package="mmand"))
+# The fan image is only available if loder is installed to read it
+haveFan <- requireNamespace("loder", quietly=TRUE)
+if (haveFan)
+    fan <- loder::readPng(system.file("images", "fan-small.png", package="mmand"))
 
 options(mmand.threads=2L)
 
@@ -50,11 +53,13 @@ kernel <- c(0.5,1,0.5)
 expect_equal(erode(data,kernel), c(-1,-1,-0.5,-1,-1,-1,-0.8,-0.5,-0.7,-1,-1))
 expect_equal(dilate(data,kernel), c(1,1,1.5,1,1,1,1.2,1.5,1.3,1,1))
 
-kernel <- shapeKernel(c(3,3), type="diamond")
-expect_equal(erode(fan,kernel), readRDS("fan_eroded.rds"))
-expect_equal(dilate(fan,kernel), readRDS("fan_dilated.rds"))
-expect_equal(closing(fan,kernel), readRDS("fan_opened.rds"))
-expect_equal(opening(fan,kernel), readRDS("fan_closed.rds"))
+if (haveFan) {
+    kernel <- shapeKernel(c(3,3), type="diamond")
+    expect_equal(erode(fan,kernel), readRDS("fan_eroded.rds"))
+    expect_equal(dilate(fan,kernel), readRDS("fan_dilated.rds"))
+    expect_equal(closing(fan,kernel), readRDS("fan_opened.rds"))
+    expect_equal(opening(fan,kernel), readRDS("fan_closed.rds"))
+}
 
 
 # Smoothing and filtering
@@ -66,11 +71,13 @@ data <- matrix(0, nrow=7, ncol=7)
 data[4,4] <- 1
 expect_equal(gaussianSmooth(data,c(1,1)), readRDS("2d_smooth_large.rds"))
 
-kernel <- shapeKernel(c(3,3), type="diamond")
-expect_equal(meanFilter(fan,kernel), readRDS("fan_mean_filtered.rds"))
-expect_equal(medianFilter(fan,kernel), readRDS("fan_median_filtered.rds"))
+if (haveFan) {
+    kernel <- shapeKernel(c(3,3), type="diamond")
+    expect_equal(meanFilter(fan,kernel), readRDS("fan_mean_filtered.rds"))
+    expect_equal(medianFilter(fan,kernel), readRDS("fan_median_filtered.rds"))
 
-expect_equal(sobelFilter(fan), readRDS("fan_sobel_filtered.rds"))
+    expect_equal(sobelFilter(fan), readRDS("fan_sobel_filtered.rds"))
+}
 
 
 # Binarising and thresholding

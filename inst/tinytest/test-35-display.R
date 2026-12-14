@@ -1,3 +1,6 @@
+if (!requireNamespace("loder", quietly=TRUE))
+    exit_file("loder is not available to read the test image")
+
 B <- loder::readPng(system.file("images", "B.png", package="mmand"))
 
 # We need to avoid creating plot files within installed package directories

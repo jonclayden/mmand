@@ -20,8 +20,10 @@ array.}
 case it will be taken as giving the physical size of the array elements of
 \code{x} along each dimension, and these will be incorporated into the
 distance calculation. If \code{TRUE}, the default, the \code{"pixdim"}
-attribute of \code{x} will be used for this purpose, if it is present. If
-\code{FALSE}, any such attribute will be ignored, and distances will
+attribute of \code{x} will be used for this purpose, if it is present.
+Otherwise, if \code{x} is an image from the \code{imply} package, its
+voxel size will be used, with any non-spatial dimensions given unit size.
+If \code{FALSE}, any such information will be ignored, and distances will
 always be counted in array elements, with all dimensions treated equally.}
 
 \item{signed}{Logical value. If \code{TRUE}, the signed distance transform

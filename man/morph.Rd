@@ -10,7 +10,8 @@ morph(x, kernel, ...)
 \method{morph}{default}(x, kernel, operator = c("+", "-", "*", "i", "1", "0",
   "=="), merge = c("sum", "min", "max", "mean", "median", "all", "any"),
   value = NULL, valueNot = NULL, nNeighbours = NULL,
-  nNeighboursNot = NULL, renormalise = TRUE, ...)
+  nNeighboursNot = NULL, renormalise = TRUE,
+  threads = getOption("mmand.threads"), ...)
 }
 \arguments{
 \item{x}{Any object. For the default method, this must be coercible to an
