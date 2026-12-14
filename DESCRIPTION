@@ -6,7 +6,7 @@ Authors@R: c(person("Jon", "Clayden", role=c("cre","aut"),
     email="code@clayden.org", comment=c(ORCID="0000-0002-6608-0619")))
 Imports: methods, Rcpp
 LinkingTo: Rcpp, imply
-Suggests: loder, tinytest, covr
+Suggests: loder, tinytest, covr, imply (>= 0.2.0)
 Description: Provides tools for performing mathematical morphology operations,
     such as erosion and dilation, on data of arbitrary dimensionality. Can also
     be used for finding connected components, resampling, filtering, smoothing
