@@ -35,14 +35,14 @@ if (tolower(Sys.info()[["sysname"]]) != "sunos") {
 if (requireNamespace("imply", quietly=TRUE)) {
     kernel <- shapeKernel(c(5,5), type="diamond")
     image <- imply::denseImage(unclass(kernel), voxelSize=c(1,2))
-    expect_equal(distanceTransform(image), distanceTransform(kernel, c(1,2)))
-    expect_equal(distanceTransform(image, signed=TRUE), distanceTransform(kernel, c(1,2), signed=TRUE))
-    expect_equal(distanceTransform(imply::asSparse(image)), distanceTransform(kernel, c(1,2)))
-    expect_equal(distanceTransform(image, pixdim=FALSE), distanceTransform(kernel, FALSE))
-    expect_equal(distanceTransform(image, pixdim=c(3,1)), distanceTransform(kernel, c(3,1)))
+    expect_equal(as.array(distanceTransform(image)), distanceTransform(kernel, c(1,2)))
+    expect_equal(as.array(distanceTransform(image, signed=TRUE)), distanceTransform(kernel, c(1,2), signed=TRUE))
+    expect_equal(as.array(distanceTransform(imply::asSparse(image))), distanceTransform(kernel, c(1,2)))
+    expect_equal(as.array(distanceTransform(image, pixdim=FALSE)), distanceTransform(kernel, FALSE))
+    expect_equal(as.array(distanceTransform(image, pixdim=c(3,1))), distanceTransform(kernel, c(3,1)))
     
     # Non-spatial dimensions are given unit size
     series <- array(c(kernel, 1-kernel, kernel), c(5,5,3))
     seriesImage <- imply::denseImage(series, voxelSize=c(1,2), spatial=2L)
-    expect_equal(distanceTransform(seriesImage), distanceTransform(series, c(1,2,1)))
+    expect_equal(as.array(distanceTransform(seriesImage)), distanceTransform(series, c(1,2,1)))
 }
