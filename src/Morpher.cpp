@@ -192,7 +192,16 @@ void Morpher::runImpl (const PreparedKernel &preparedKernel, const int_vector &d
 std::vector<double> & Morpher::run ()
 {
     Array<double> * kernelArray = kernel->getArray();
-    PreparedKernel preparedKernel(kernelArray, original->getStrides(), elementOp, mergeOp);
+    // Where the kernel is NA, the element's contribution is always ignored.
+    // For "i"/"1"/"0", a zero kernel value is equally inert. "*" looks like a
+    // candidate too (a zero product adds nothing to a sum), but it isn't safe
+    // to drop here: zeroes need to be included for mean or median
+    // calculations, and an empty sum yields NA so is not equivalent to a sum
+    // of zeroes
+    double inert = NA_REAL;
+    if (elementOp == IdentityOp || elementOp == OneOp || elementOp == ZeroOp)
+        inert = 0.0;
+    PreparedKernel preparedKernel(kernelArray, original->getStrides(), inert);
     
     const int_vector &dims = original->getDimensions();
     int nDims = original->getDimensionality();
@@ -212,12 +221,8 @@ std::vector<double> & Morpher::run ()
     // PreparedKernel, not just its nominal radius. For such a voxel the
     // per-element, per-dimension bounds check below is redundant and can be
     // skipped entirely; only genuinely boundary-adjacent voxels still pay it
-    int_vector loInterior(nDims), hiInterior(nDims);
-    for (int j=0; j<nDims; j++)
-    {
-        loInterior[j] = -preparedKernel.minRelativeLoc()[j];
-        hiInterior[j] = dims[j] - preparedKernel.maxRelativeLoc()[j];
-    }
+    int_vector loInterior, hiInterior;
+    preparedKernel.interiorBounds(dims, loInterior, hiInterior);
     
     // Dispatched once per call, not per voxel, to a version of the loop
     // built around the accumulator that MergeOp actually needs (see

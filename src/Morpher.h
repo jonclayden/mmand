@@ -19,12 +19,10 @@ typedef std::vector<int>    int_vector;
 // need ElementOp/MergeOp, so it can come before those are declared below
 #include "MergeAccumulator.h"
 
+#include "PreparedKernel.h"
+
 enum ElementOp { PlusOp, MinusOp, MultiplyOp, IdentityOp, OneOp, ZeroOp, EqualOp };
 enum MergeOp { SumOp, MinOp, MaxOp, MeanOp, MedianOp, AllOp, AnyOp };
-
-// PreparedKernel's constructor takes ElementOp/MergeOp, so it must be
-// included after they're declared above
-#include "PreparedKernel.h"
 
 class Morpher
 {

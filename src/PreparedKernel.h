@@ -6,18 +6,20 @@
 #include "Array.h"
 
 // A pre-checked view of a discrete kernel array, filtering out elements that
-// can never contribute to the result up front
+// can never contribute to the result up front. Which values those are depends
+// on the operation, so the caller says: NA elements are always dropped, and
+// so are elements equal to "inert", unless it is itself NA
 class PreparedKernel
 {
 protected:
     std::vector<double> values;                     // surviving kernel values, in kernel order
+    std::vector<size_t> indices;                    // matching positions in the kernel array itself
     std::vector<ptrdiff_t> offsets;                 // matching flat offsets into the source array
     std::vector<std::vector<int>> relativeLocs;     // matching per-dimension offsets, for boundary checks
     std::vector<int> minRel, maxRel;                // per-dimension min/max of relativeLocs, across surviving elements only
 
 public:
-    PreparedKernel (Array<double> * const kernelArray, const std::vector<size_t> &sourceStrides,
-                     const ElementOp elementOp, const MergeOp mergeOp)
+    PreparedKernel (Array<double> * const kernelArray, const std::vector<size_t> &sourceStrides, const double inert)
     {
         const std::vector<int> &kernelDims = kernelArray->getDimensions();
         const int nDims = kernelArray->getDimensionality();
@@ -33,16 +35,6 @@ public:
             extremes[i] = (kernelDims[i] - 1) / 2;
             centreOffset += static_cast<imply::Offset>(extremes[i]) * static_cast<imply::Offset>(strides[i]);
         }
-        
-        // Where the kernel is NA, the element's contribution is always
-        // ignored. For "i"/"1"/"0", a zero kernel value is equally inert. "*"
-        // looks like a candidate too (a zero product adds nothing to a sum),
-        // but it isn't safe to drop here: zeroes need to be included for mean
-        // or median calculations, and an empty sum yields NA so is not
-        // equivalent to a sum of zeroes
-        double identity = NA_REAL;
-        if (elementOp == IdentityOp || elementOp == OneOp || elementOp == ZeroOp)
-            identity = 0.0;
         
         // Offsets into the target array are derived with imply::OffsetWalker, which
         // walks the kernel's dimensions against the target array's strides without
@@ -64,9 +56,10 @@ public:
         for (size_t k=0; k<kernelSize; k++)
         {
             const double value = kernelArray->at(k);
-            if (!R_IsNA(value) && value != identity)
+            if (!R_IsNA(value) && value != inert)
             {
                 values.push_back(value);
+                indices.push_back(k);
                 offsets.push_back(static_cast<ptrdiff_t>(walker.offset() - centreOffset));
                 relativeLocs.push_back(loc);
 
@@ -92,6 +85,7 @@ public:
     
     size_t size () const { return values.size(); }
     double value (const size_t i) const { return values[i]; }
+    size_t index (const size_t i) const { return indices[i]; }
     ptrdiff_t offset (const size_t i) const { return offsets[i]; }
     const std::vector<int> & relativeLoc (const size_t i) const { return relativeLocs[i]; }
 
@@ -103,6 +97,21 @@ public:
     // there entirely (see Morpher::run())
     const std::vector<int> & minRelativeLoc () const { return minRel; }
     const std::vector<int> & maxRelativeLoc () const { return maxRel; }
+
+    // A location is "interior" to an array of the given dimensions if every
+    // surviving offset, added to it, is guaranteed to stay in bounds in every
+    // dimension: that is, if lo[j] <= loc[j] < hi[j] for every j
+    void interiorBounds (const std::vector<int> &dims, std::vector<int> &lo, std::vector<int> &hi) const
+    {
+        const size_t nDims = dims.size();
+        lo.resize(nDims);
+        hi.resize(nDims);
+        for (size_t j=0; j<nDims; j++)
+        {
+            lo[j] = -minRel[j];
+            hi[j] = dims[j] - maxRel[j];
+        }
+    }
 };
 
 #endif
