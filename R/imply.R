@@ -16,3 +16,63 @@ implyVoxelSize <- function (x)
     else
         return (NULL)
 }
+
+# Gives a result the geometry of the object it was calculated from, if that
+# was an imply image, as a dense image whatever the original's storage. By
+# default the result is on the same grid as the original; a different
+# geometry can be given, or FALSE where the result cannot have one. Anything
+# else is returned unchanged
+restoreGeometry <- function (result, original, geometry = NULL)
+{
+    if (isFALSE(geometry) || !isImplyImage(original))
+        return (result)
+    
+    if (is.null(geometry))
+    {
+        geometry <- imply::geometry(original)
+        # One-dimensional results are calculated without a dim attribute
+        if (is.null(dim(result)))
+            dim(result) <- dim(original)
+    }
+    
+    return (imply::denseImage(result, geometry=geometry))
+}
+
+# The geometry of a grid resampled from an imply image, where points gives
+# the one-based voxel locations sampled along each axis. Along each spatial
+# axis the points must be evenly spaced, in which case the new voxel size is
+# the old one scaled by the spacing, the grid's origin moves to the first
+# point, and a decreasing sequence reverses the axis. A single point keeps
+# the original voxel size. Non-spatial axes are unconstrained, since the
+# geometry does not describe them. Returns NULL where the grid cannot be
+# described by a geometry
+resampledGeometry <- function (original, points, tolerance = sqrt(.Machine$double.eps))
+{
+    geometry <- imply::geometry(original)
+    nSpatial <- imply::spatial(geometry)
+    xform <- imply::worldTransform(geometry)
+    voxelSize <- imply::voxelSize(geometry)
+    newXform <- xform
+    
+    for (i in seq_len(nSpatial))
+    {
+        p <- points[[i]]
+        n <- length(p)
+        step <- if (n > 1) (p[n] - p[1]) / (n - 1) else 1
+        if (n > 1 && (step == 0 || max(abs(p - (p[1] + step * (seq_len(n) - 1)))) > tolerance * max(1, abs(p))))
+            return (NULL)
+        
+        # The world transform covers at most three spatial axes
+        if (i <= 3)
+        {
+            newXform[1:3,4] <- newXform[1:3,4] + xform[1:3,i] * (p[1] - 1)
+            newXform[1:3,i] <- xform[1:3,i] * step
+        }
+        voxelSize[i] <- voxelSize[i] * abs(step)
+    }
+    
+    # S7 holds properties as plain attributes, and imply 0.2 has no accessor
+    # for the unit. Use imply::spaceUnit() once imply (>= 0.3.0) is required
+    dims <- sapply(points[seq_len(nSpatial)], length)
+    return (imply::imageGeometry(dims, voxelSize=voxelSize, worldTransform=newXform, unit=attr(geometry,"unit")))
+}
