@@ -39,7 +39,10 @@ dimensionality of \code{x}.}
 If a generalised sampling scheme is used (i.e. with \code{points} a
   matrix), the result is a vector of sampled values. For a grid scheme (i.e.
   with \code{points} a list, including for \code{rescale}), it is a
-  resampled array.
+  resampled array. If \code{x} is an image from the \code{imply} package, a
+  grid result is a dense image whose geometry places each new voxel where
+  it was sampled from, provided the points are evenly spaced along each
+  spatial axis; otherwise the result is a plain array, with a warning.
 }
 \description{
 The \code{resample} function uses a kernel function to resample a target

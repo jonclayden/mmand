@@ -53,6 +53,7 @@ components <- function (x, kernel, ...)
 #' @export
 components.default <- function (x, kernel, ...)
 {
+    original <- x
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
         stop("Target array must be numeric")
@@ -78,5 +79,5 @@ components.default <- function (x, kernel, ...)
     if (length(dim(x)) > 1)
         dim(returnValue) <- dim(x)
     
-    return (returnValue)
+    return (restoreGeometry(returnValue, original))
 }

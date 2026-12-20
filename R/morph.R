@@ -60,6 +60,7 @@ morph <- function (x, kernel, ...)
 #' @export
 morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","=="), merge = c("sum","min","max","mean","median","all","any"), value = NULL, valueNot = NULL, nNeighbours = NULL, nNeighboursNot = NULL, renormalise = TRUE, threads = getOption("mmand.threads"), ...)
 {
+    original <- x
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
         stop("Target array must be numeric")
@@ -87,7 +88,7 @@ morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","==")
     if (length(dim(x)) > 1)
         dim(returnValue) <- dim(x)
     
-    return (returnValue)
+    return (restoreGeometry(returnValue, original))
 }
 
 #' Check for a binary array
@@ -157,6 +158,12 @@ threshold <- function (x, level, method = c("literal","kmeans"), binarise = TRUE
     if (missing(level) && method == "literal")
         stop("A literal threshold level is required")
     
+    # Other objects are worked on as they are, so that their attributes are
+    # kept, but an imply image is converted and its geometry restored after
+    original <- x
+    if (isImplyImage(x))
+        x <- as.array(x)
+    
     if (method == "literal")
     {
         if (binarise)
@@ -185,7 +192,7 @@ threshold <- function (x, level, method = c("literal","kmeans"), binarise = TRUE
     if (binarise && !is.null(attr(x,"range")))
         attr(x, "range") <- c(0, 1)
     
-    return (x)
+    return (restoreGeometry(x, original))
 }
 
 #' Smooth a numeric array with a Gaussian kernel
@@ -257,6 +264,7 @@ medianFilter <- function (x, kernel)
 #' @export
 sobelFilter <- function (x, dim, axis = 0)
 {
+    original <- x
     x <- as.array(x)
     if (missing(dim))
         dim <- length(base::dim(x))
@@ -267,7 +275,7 @@ sobelFilter <- function (x, dim, axis = 0)
     if (axis == 0)
     {
         squaredImages <- lapply(1:dim, function(i) sobelFilter(x,dim,i)^2)
-        return (sqrt(Reduce("+", squaredImages)))
+        return (restoreGeometry(sqrt(Reduce("+", squaredImages)), original))
     }
     else
     {
@@ -281,7 +289,7 @@ sobelFilter <- function (x, dim, axis = 0)
             array(k, dim=replace(rep(1L,dim), i, 3L))
         })
         
-        return (Reduce(morphFun, kernels, x))
+        return (restoreGeometry(Reduce(morphFun, kernels, x), original))
     }
 }
 
@@ -326,6 +334,7 @@ sobelFilter <- function (x, dim, axis = 0)
 #' @export
 erode <- function (x, kernel)
 {
+    original <- x
     x <- as.array(x)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
@@ -347,13 +356,15 @@ erode <- function (x, kernel)
         }
     }
     
-    return (morph(x, kernel, operator=operator, merge="min", valueNot=valueNot, nNeighboursNot=nNeighboursNot))
+    returnValue <- morph(x, kernel, operator=operator, merge="min", valueNot=valueNot, nNeighboursNot=nNeighboursNot)
+    return (restoreGeometry(returnValue, original))
 }
 
 #' @rdname morphology
 #' @export
 dilate <- function (x, kernel)
 {
+    original <- x
     x <- as.array(x)
     if (!symmetric(kernel))
         kernel <- array(rev(kernel), dim=dim(as.array(kernel)))
@@ -376,29 +387,32 @@ dilate <- function (x, kernel)
         }
     }
     
-    return (morph(x, kernel, operator=operator, merge="max", value=value, nNeighboursNot=nNeighboursNot))
+    returnValue <- morph(x, kernel, operator=operator, merge="max", value=value, nNeighboursNot=nNeighboursNot)
+    return (restoreGeometry(returnValue, original))
 }
 
 #' @rdname morphology
 #' @export
 opening <- function (x, kernel)
 {
+    original <- x
     x <- as.array(x)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
     
-    return (dilate(erode(x, kernel), kernel))
+    return (restoreGeometry(dilate(erode(x, kernel), kernel), original))
 }
 
 #' @rdname morphology
 #' @export
 closing <- function (x, kernel)
 {
+    original <- x
     x <- as.array(x)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
     
-    return (erode(dilate(x, kernel), kernel))
+    return (restoreGeometry(erode(dilate(x, kernel), kernel), original))
 }
 
 #' Skeletonise a numeric array
@@ -446,6 +460,7 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
 {
     method <- match.arg(method)
     isBinary <- binary(x)
+    original <- x
     x <- result <- as.array(x)
     nDims <- sum(dim(x) > 1)
     
@@ -508,5 +523,5 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
     if (length(dim(x)) > 1)
         dim(result) <- dim(x)
     
-    return (result)
+    return (restoreGeometry(result, original))
 }

@@ -50,17 +50,18 @@ distanceTransform.default <- function (x, pixdim = TRUE, signed = FALSE, threads
 {
     # Must be read before as.array(), which drops an imply image's geometry
     voxelSize <- implyVoxelSize(x)
-
+    
+    original <- x
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
         stop("Array must be numeric")
-
+    
     # An explicit "pixdim" attribute takes precedence over imply geometry. The
     # geometry only covers the spatial dimensions, so any others are given unit
     # size, as they would be for a short "pixdim" attribute
     if (isTRUE(pixdim) && is.null(attr(x, "pixdim")) && !is.null(voxelSize))
         attr(x, "pixdim") <- c(voxelSize, rep(1, max(0L, length(dim(x)) - length(voxelSize))))
-
+    
     if (is.numeric(pixdim))
     {
         if (length(pixdim) == length(dim(x)))
@@ -93,5 +94,5 @@ distanceTransform.default <- function (x, pixdim = TRUE, signed = FALSE, threads
     if (length(dim(x)) > 1)
         dim(returnValue) <- dim(x)
     
-    return (returnValue)
+    return (restoreGeometry(returnValue, original))
 }

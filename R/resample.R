@@ -23,7 +23,10 @@
 #' @return If a generalised sampling scheme is used (i.e. with \code{points} a
 #'   matrix), the result is a vector of sampled values. For a grid scheme (i.e.
 #'   with \code{points} a list, including for \code{rescale}), it is a
-#'   resampled array.
+#'   resampled array. If \code{x} is an image from the \code{imply} package, a
+#'   grid result is a dense image whose geometry places each new voxel where
+#'   it was sampled from, provided the points are evenly spaced along each
+#'   spatial axis; otherwise the result is a plain array, with a warning.
 #' 
 #' @examples
 #' resample(c(0,0,1,0,0), seq(0.75,5.25,0.5), triangleKernel())
@@ -39,6 +42,7 @@ resample <- function (x, points, kernel, ...)
 #' @export
 resample.default <- function (x, points, kernel, pointType = c("auto","general","grid"), threads = getOption("mmand.threads"), ...)
 {
+    original <- x
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
         stop("Target array must be numeric")
@@ -66,6 +70,20 @@ resample.default <- function (x, points, kernel, pointType = c("auto","general",
             stop("Point specification is not valid")
     }
     
+    # Sampling at arbitrary points gives a vector, with no geometry, while a
+    # grid gives an image if its geometry can be described
+    if (pointType == "grid" && isImplyImage(original))
+    {
+        geometry <- resampledGeometry(original, points)
+        if (is.null(geometry))
+        {
+            warning("Resampling grid is not evenly spaced along every spatial axis, so the result will have no image geometry")
+            geometry <- FALSE
+        }
+    }
+    else
+        geometry <- FALSE
+    
     if (is.matrix(points))
         points <- points - 1
     else if (is.list(points))
@@ -73,17 +91,20 @@ resample.default <- function (x, points, kernel, pointType = c("auto","general",
     
     result <- .Call(C_resample, x, kernel, list(type=pointType,points=points), threads)
     
-    if (is.list(points) && nDims > 1)
+    if (is.list(points) && (nDims > 1 || !isFALSE(geometry)))
         dim(result) <- sapply(points, length)
     
-    return (result)
+    return (restoreGeometry(result, original, geometry))
 }
 
 #' @rdname resample
 #' @export
 rescale <- function (x, factor, kernel, ...)
 {
-    x <- as.array(x)
+    # An imply image is passed on as it is, so that resample() can give the
+    # result a geometry
+    if (!isImplyImage(x))
+        x <- as.array(x)
     dims <- dim(x)
     nDims <- length(dims)
     
