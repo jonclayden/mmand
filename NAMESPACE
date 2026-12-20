@@ -49,17 +49,23 @@ export(symmetric)
 export(threshold)
 export(triangleKernel)
 importFrom(Rcpp,evalCpp)
-importFrom(grDevices,dev.new)
-importFrom(grDevices,dev.off)
-importFrom(grDevices,dev.size)
-importFrom(grDevices,grey)
-importFrom(grDevices,rgb)
-importFrom(graphics,abline)
-importFrom(graphics,image)
-importFrom(graphics,par)
-importFrom(graphics,plot)
+importFrom(grDevices,
+  dev.new,
+  dev.off,
+  dev.size,
+  grey,
+  rgb
+)
+importFrom(graphics,
+  abline,
+  image,
+  par,
+  plot
+)
 importFrom(methods,as)
-importFrom(stats,dnorm)
-importFrom(stats,kmeans)
-importFrom(stats,runif)
+importFrom(stats,
+  dnorm,
+  kmeans,
+  runif
+)
 useDynLib(mmand, .registration = TRUE, .fixes = "C_")
