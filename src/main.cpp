@@ -294,9 +294,11 @@ BEGIN_RCPP
     Array<double> *kernelArray = arrayFromData(kernel_);
     DiscreteKernel *kernel = new DiscreteKernel(kernelArray);
     
+    // The labels are written straight into the R vector that is returned
+    NumericVector labels(no_init(Rf_xlength(data_)));
     Componenter componenter(array, kernel);
-    vector<int> &labels = componenter.run();
-    return wrap(labels);
+    componenter.run(labels.begin());
+    return labels;
 END_RCPP
 }
 

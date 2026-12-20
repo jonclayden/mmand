@@ -74,7 +74,7 @@ components.default <- function (x, kernel, ...)
     
     storage.mode(x) <- "double"
     
-    returnValue <- .Call(C_connected_components, x, kernel) + 1
+    returnValue <- .Call(C_connected_components, x, kernel)
     
     if (length(dim(x)) > 1)
         dim(returnValue) <- dim(x)
