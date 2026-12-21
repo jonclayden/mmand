@@ -286,7 +286,7 @@ BEGIN_RCPP
 END_RCPP
 }
 
-RcppExport SEXP connected_components (SEXP data_, SEXP kernel_)
+RcppExport SEXP connected_components (SEXP data_, SEXP kernel_, SEXP threads_)
 {
 BEGIN_RCPP
     ArrayView<double> *array = arrayViewFromData(data_);
@@ -295,8 +295,9 @@ BEGIN_RCPP
     DiscreteKernel *kernel = new DiscreteKernel(kernelArray);
     
     // The labels are written straight into the R vector that is returned
-    NumericVector labels(no_init(Rf_xlength(data_)));
+    IntegerVector labels(no_init(Rf_xlength(data_)));
     Componenter componenter(array, kernel);
+    componenter.setThreads(resolveThreads(threads_));
     componenter.run(labels.begin());
     return labels;
 END_RCPP
@@ -321,7 +322,7 @@ static R_CallMethodDef callMethods[] = {
     { "sample_kernel",          (DL_FUNC) &sample_kernel,           2 },
     { "resample",               (DL_FUNC) &resample,                4 },
     { "morph",                  (DL_FUNC) &morph,                   7 },
-    { "connected_components",   (DL_FUNC) &connected_components,    2 },
+    { "connected_components",   (DL_FUNC) &connected_components,    3 },
     { "distance_transform",     (DL_FUNC) &distance_transform,      3 },
     { NULL, NULL, 0 }
 };

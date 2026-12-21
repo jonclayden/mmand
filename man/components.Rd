@@ -7,7 +7,8 @@
 \usage{
 components(x, kernel, ...)
 
-\method{components}{default}(x, kernel, ...)
+\method{components}{default}(x, kernel, threads = getOption("mmand.threads"),
+  ...)
 }
 \arguments{
 \item{x}{Any object. For the default method, this must be coercible to an
@@ -20,11 +21,17 @@ than that of the target array, \code{x}. See \code{\link{kernels}} for
 kernel-generating functions.}
 
 \item{\dots}{Additional arguments to methods.}
+
+\item{threads}{If a positive integer, and a parallel backend is available,
+the number of threads to use during the calculation. The default is
+serial (single-threaded) execution.}
 }
 \value{
-An array of the same dimension as the original, whose integer-valued
+An integer array of the same dimension as the original, whose
   elements identify the component to which each element in the array
-  belongs. Zero values in the original array will result in NAs.
+  belongs. Components are numbered from 1, in order of their first element
+  in storage order. Zero and \code{NA} values in the original array will
+  result in \code{NA}s.
 }
 \description{
 The \code{components} function finds connected components in a numeric

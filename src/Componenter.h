@@ -7,22 +7,28 @@
 // Connected component labelling, by union-find over the implicit graph whose
 // nodes are the nonzero elements of the array and whose edges join elements
 // related by a nonzero element of the (symmetric) kernel. No graph is built:
-// a single scan unites each element with its neighbours, so the only storage
-// needed is a pair of index arrays the size of the source
+// each element is united with its neighbours directly, so the only working
+// storage is one parent index per source element.
+//
+// The union-find structure is lock-free, so the uniting pass, and every
+// other, can be divided between threads. Each component's representative is
+// always its lowest-indexed element, which makes the labelling independent
+// of how the work was divided
 class Componenter
 {
 private:
     ArrayView<double> *original;
     DiscreteKernel *kernel;
+    int threads;
     
     // The index type is the narrowest that can address every element, since
-    // the two working arrays dominate memory use
+    // the parent array dominates memory use
     template <typename IndexType>
-    void runImpl (double *labels);
-
+    void runImpl (int *labels);
+    
 public:
     Componenter (ArrayView<double> * const original, DiscreteKernel * const kernel)
-        : original(original), kernel(kernel) {}
+        : original(original), kernel(kernel), threads(0) {}
     
     ~Componenter ()
     {
@@ -30,10 +36,13 @@ public:
         delete kernel;
     }
     
+    // threads <= 0 means serial, matching imply::parallelFor's own convention
+    void setThreads (const int threads) { this->threads = threads; }
+    
     // Writes one label per source element into the caller's buffer: NA for
-    // zero or NA elements, and components numbered from 1 otherwise. Labels
-    // have always been returned to R as doubles, so they are written as such
-    void run (double *labels);
+    // zero or NA elements, and otherwise components numbered from 1 in order
+    // of their first element in storage order
+    void run (int *labels);
 };
 
 #endif

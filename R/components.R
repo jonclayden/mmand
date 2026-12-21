@@ -32,10 +32,15 @@ symmetric <- function (x)
 #'   not have to be isotropic in size. The kernel's dimensionality may be less
 #'   than that of the target array, \code{x}. See \code{\link{kernels}} for
 #'   kernel-generating functions.
+#' @param threads If a positive integer, and a parallel backend is available,
+#'   the number of threads to use during the calculation. The default is
+#'   serial (single-threaded) execution.
 #' @param \dots Additional arguments to methods.
-#' @return An array of the same dimension as the original, whose integer-valued
+#' @return An integer array of the same dimension as the original, whose
 #'   elements identify the component to which each element in the array
-#'   belongs. Zero values in the original array will result in NAs.
+#'   belongs. Components are numbered from 1, in order of their first element
+#'   in storage order. Zero and \code{NA} values in the original array will
+#'   result in \code{NA}s.
 #' 
 #' @examples
 #' x <- c(0,0,1,0,0,0,1,1,1,0,0)
@@ -51,7 +56,7 @@ components <- function (x, kernel, ...)
 
 #' @rdname components
 #' @export
-components.default <- function (x, kernel, ...)
+components.default <- function (x, kernel, threads = getOption("mmand.threads"), ...)
 {
     original <- x
     x <- as.array(x)
@@ -74,7 +79,7 @@ components.default <- function (x, kernel, ...)
     
     storage.mode(x) <- "double"
     
-    returnValue <- .Call(C_connected_components, x, kernel)
+    returnValue <- .Call(C_connected_components, x, kernel, threads)
     
     if (length(dim(x)) > 1)
         dim(returnValue) <- dim(x)
