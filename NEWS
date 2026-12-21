@@ -2,6 +2,51 @@ Significant changes to the mmand package are laid out below for each release.
 
 ===============================================================================
 
+VERSION 1.8.0
+
+- The package's C++ core now builds on the "imply" package, which provides
+  array views, parallel work division and dimension handling. "imply" is
+  needed to compile mmand from source, but not at run-time.
+- Images from the "imply" package are now handled natively. Functions that
+  return an array the same size as their input, such as morph(), threshold(),
+  components() and distanceTransform(), return a dense "imply" image with the
+  input's geometry when given one. Sparse and packed images are accepted, but
+  results come back dense.
+- resample() and rescale() also return an "imply" image for such input, with
+  geometry describing where each new voxel was sampled from. This requires the
+  sampling points to be evenly spaced along each spatial axis; otherwise the
+  result is a plain array, with a warning.
+- distanceTransform() takes element sizes from an "imply" image's voxel size
+  when no "pixdim" attribute or explicit value is given.
+- morph() gains a "threads" argument, defaulting to the "mmand.threads"
+  option, like distanceTransform() and resample(). Thread counts now apply to
+  either parallel backend, libdispatch or OpenMP, and resample()'s
+  presharpening step is now also parallelised. Execution is serial by
+  default. Note that where libdispatch was used, as is typical on macOS,
+  previous versions used all available cores for distanceTransform() and
+  resample() regardless of the "threads" argument, so these functions may
+  appear slower unless the "threads" argument or "mmand.threads" option is
+  set.
+- components() has been reimplemented using a parallelisable union-find
+  algorithm in place of the bundled LEMON graph library, which has been
+  removed. It is substantially faster and uses much less memory, and gains a
+  "threads" argument. Labels are now integers, and components are numbered in
+  order of their first element, so results may differ from previous versions
+  up to relabelling.
+- The package no longer has a configure script, since detection of a parallel
+  backend is now inherited from "imply".
+- morph() and the functions built on it now drop kernel elements that cannot
+  affect the result before starting, and avoid copying the input data. The
+  distance transform also avoids copying its input.
+- Array dimensions are checked more thoroughly when passed to compiled code,
+  so that missing, negative or inconsistent dimensions now give an error.
+- A latent instance of undefined behaviour in the resampling code, affecting
+  how values are extrapolated beyond the edges of an array, has been removed.
+- Tests that use example images are now skipped if the "loder" package is not
+  available.
+
+===============================================================================
+
 VERSION 1.7.0
 
 - There is now support for libdispatch (aka Grand Central Dispatch) as an
