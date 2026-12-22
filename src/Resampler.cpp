@@ -8,6 +8,16 @@ template <class InputIterator, class OutputIterator>
 void Resampler::presharpen (InputIterator begin, InputIterator end, OutputIterator result)
 {
     const ptrdiff_t len = end - begin;
+    if (len < 1)
+        return;
+    else if (len == 1)
+    {
+        // There are no neighbours to account for, and Interpolant is zero
+        // beyond a single value, so only the central coefficient matters
+        *result = *begin / b;
+        return;
+    }
+    
     std::vector<double> coefs(len, 0.0);
     
     *result = *begin;
