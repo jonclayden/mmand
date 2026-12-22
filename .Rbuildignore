@@ -4,4 +4,5 @@
 ^appveyor\.yml$
 ^\.github$
 ^\.cache$
+^\.claude$
 ^compile_commands.json$
