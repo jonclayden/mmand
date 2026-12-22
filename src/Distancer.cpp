@@ -7,7 +7,10 @@ inline double intersectionPoint (const std::vector<double> &vec, const int &loc,
     // This is the solution (for x) to the equation
     //   y_l + p^2 * (x_l - x)^2 = y_v + p^2 * (x_v - x)^2,
     // where the first argument provides the mapping from x to y
-    return (vec[loc] - vec[vertex] + sqPixdim * (loc*loc - vertex*vertex)) / (2 * sqPixdim * (loc - vertex));
+    // The squares are calculated in double precision, because they overflow an
+    // int for locations beyond 46340
+    const double x_l = static_cast<double>(loc), x_v = static_cast<double>(vertex);
+    return (vec[loc] - vec[vertex] + sqPixdim * (x_l*x_l - x_v*x_v)) / (2 * sqPixdim * (x_l - x_v));
 }
 
 Array<double> * Distancer::run ()
