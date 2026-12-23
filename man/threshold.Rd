@@ -19,6 +19,10 @@ implicitly using k-means clustering.}
 \item{binarise}{Whether to set suprathreshold elements to unity (if
 \code{TRUE}), or leave them at their original values (if \code{FALSE}).}
 }
+\value{
+A thresholded vector or array, with the same dimensions and other
+  attributes as the original.
+}
 \description{
 This function thresholds an array or vector, setting elements below the
 threshold value to zero. The threshold can be given literally or calculated

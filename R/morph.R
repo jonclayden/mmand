@@ -144,6 +144,8 @@ binarise <- binarize <- function (x)
 #'   implicitly using k-means clustering.
 #' @param binarise Whether to set suprathreshold elements to unity (if
 #'   \code{TRUE}), or leave them at their original values (if \code{FALSE}).
+#' @return A thresholded vector or array, with the same dimensions and other
+#'   attributes as the original.
 #' 
 #' @examples
 #' x <- c(0.1, 0.05, 0.95, 0.85, 0.15, 0.9)
@@ -158,35 +160,32 @@ threshold <- function (x, level, method = c("literal","kmeans"), binarise = TRUE
     if (missing(level) && method == "literal")
         stop("A literal threshold level is required")
     
-    # Other objects are worked on as they are, so that their attributes are
-    # kept, but an imply image is converted and its geometry restored after
+    # The attributes of other objects are kept, but an imply image is converted
+    # and its geometry restored after
     original <- x
     if (isImplyImage(x))
         x <- as.array(x)
     
+    # Work by intensity only, without dims or other attributes
+    values <- as.vector(x)
+    
     if (method == "literal")
-    {
-        if (binarise)
-            x <- ifelse(x < level, 0L, 1L)
-        else
-            x <- ifelse(x < level, 0L, x)
-    }
+        values <- ifelse(values < level, 0L, if (binarise) 1L else values)
     else if (method == "kmeans")
     {
-        # Drop dims so that the clustering is done by intensity only
-        dims <- dim(x)
-        dim(x) <- NULL
-        valid <- is.finite(x)
+        valid <- is.finite(values)
         
-        kmeansResult <- kmeans(x[valid], 2)
+        kmeansResult <- kmeans(values[valid], 2)
         if (binarise)
-            x[valid] <- ifelse(kmeansResult$cluster == which.min(kmeansResult$centers), 0L, 1L)
+            values[valid] <- ifelse(kmeansResult$cluster == which.min(kmeansResult$centers), 0L, 1L)
         else
-            x[valid] <- ifelse(kmeansResult$cluster == which.min(kmeansResult$centers), 0L, x[valid])
-        x[!valid] <- NA
-        
-        dim(x) <- dims
+            values[valid] <- ifelse(kmeansResult$cluster == which.min(kmeansResult$centers), 0L, values[valid])
+        values[!valid] <- NA
     }
+    
+    # Replace the values only, so that all attributes are kept
+    x[] <- values
+    storage.mode(x) <- storage.mode(values)
     
     # Update the range attribute, if it's present and the image has been binarised
     if (binarise && !is.null(attr(x,"range")))
