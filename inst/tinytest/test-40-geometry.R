@@ -1,3 +1,41 @@
+# Preservation of array and image geometry
+
+# Pixel dimensions and units are kept where the result is on the same grid
+kernel <- shapeKernel(c(3,3), type="box")
+plain <- matrix(0, 9, 9)
+plain[3:7,2:8] <- 1
+sized <- structure(plain, pixdim=c(1,3), pixunits="mm", other="a")
+for (fun in list(function(x) morph(x, kernel), binarise, sobelFilter,
+                 function(x) sobelFilter(x, axis=1),
+                 function(x) gaussianSmooth(x, c(1,1)),
+                 function(x) meanFilter(x, kernel),
+                 function(x) medianFilter(x, kernel),
+                 function(x) erode(x, kernel),
+                 function(x) dilate(x, kernel),
+                 function(x) opening(x, kernel),
+                 function(x) closing(x, kernel),
+                 function(x) skeletonise(x, kernel),
+                 function(x) skeletonise(x, kernel, method="beucher"),
+                 function(x) skeletonise(x, kernel, method="hitormiss"),
+                 function(x) components(x, kernel))) {
+    expect_equal(fun(sized), structure(fun(plain), pixdim=c(1,3), pixunits="mm"))
+}
+expect_equal(distanceTransform(sized), structure(distanceTransform(plain,c(1,3)), pixdim=c(1,3), pixunits="mm"))
+expect_equivalent(distanceTransform(erode(sized,kernel)), distanceTransform(erode(plain,kernel), c(1,3)))
+expect_equal(attributes(dilate(structure(c(0,0,1,0,0),pixdim=2), c(1,1,1))), list(pixdim=2))
+
+# Resampling changes the grid, so the original pixel dimensions don't apply
+expect_equal(names(attributes(rescale(sized, 2, boxKernel()))), "dim")
+
+# Thresholding keeps all attributes, updating the range if binarising
+labelled <- structure(sized, range=c(0,5), dimnames=list(letters[1:9],NULL))
+for (method in c("literal","kmeans")) {
+    expect_equal(threshold(labelled*5, 2, method=method, binarise=FALSE), labelled*5)
+    expect_equal(threshold(labelled*5, 2, method=method), structure(labelled, range=c(0,1)))
+    expect_equal(threshold(c(a=0.1,b=0.9,c=NA,d=0.8,e=0.2), 0.5, method=method), c(a=0,b=1,c=NA,d=1,e=0))
+}
+expect_true(is.integer(threshold(plain, 0.5)))
+
 # Preservation of imply image geometry
 
 if (!requireNamespace("imply", quietly=TRUE))

@@ -19,6 +19,11 @@ expect_equal(boxKernel(), readRDS("box_function.rds"))
 expect_equal(triangleKernel(), readRDS("triangle_function.rds"))
 expect_equal(mitchellNetravaliKernel(), readRDS("mn_function.rds"))
 
+# Mitchell-Netravali parameters are optional when the kernel is given by name
+expect_equal(kernelFunction("mitchell-netravali"), mitchellNetravaliKernel())
+expect_equal(kernelFunction("mitchell-netravali",B=0), mitchellNetravaliKernel(B=0))
+expect_equal(kernelFunction("mitchell-netravali",B=0,C=0.5), mitchellNetravaliKernel(0,0.5))
+
 
 # Sampling from kernel functions
 expect_equal(sampleKernelFunction(boxKernel(),seq(-1,1,0.5)), c(0,1,1,1,0))

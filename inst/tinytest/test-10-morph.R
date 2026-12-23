@@ -1,7 +1,12 @@
 # The fan image is only available if loder is installed to read it
 haveFan <- requireNamespace("loder", quietly=TRUE)
-if (haveFan)
+if (haveFan) {
     fan <- loder::readPng(system.file("images", "fan-small.png", package="mmand"))
+    
+    # The reference results are plain arrays, but the image has pixel
+    # dimensions, which are kept
+    fanReference <- function(file) structure(readRDS(file), pixdim=attr(fan,"pixdim"), pixunits=attr(fan,"pixunits"))
+}
 
 options(mmand.threads=2L)
 
@@ -42,6 +47,17 @@ expect_equal(skeletonise(data,kernel,method="lantuejoul")[,3], c(1,0,1,0,1))
 expect_equal(skeletonise(data,kernel,method="beucher")[,3], c(1,1,1,1,1))
 expect_equal(skeletonise(data,kernel,method="hitormiss")[,3], c(0,0,1,1,1))
 
+# Lantuejoul skeletonisation must stop even if erosion never reaches zero,
+# because it converges elsewhere, cycles, or (with a nonflat kernel) keeps
+# decreasing. The time limit turns an endless loop into an error
+setTimeLimit(elapsed=30)
+expect_equal(skeletonise(matrix(1,5,5),kernel), matrix(0,5,5))
+grey <- matrix(c(0,0,0,0,0,0,2,3,2,0,0,3,5,4,0,0,2,4,3,0,0,0,0,0,0), 5, 5)
+expect_equal(skeletonise(grey+1,kernel), skeletonise(grey,kernel))
+expect_equal(skeletonise(c(1,0,1,0),c(1,0,1)), c(0,0,0,0))
+expect_equal(length(skeletonise(c(0,1,3,2,0),c(0.5,1,0.5))), 5L)
+setTimeLimit()
+
 # Greyscale mathematical morphology
 data <- c(0,0,0.5,0,0,0,0.2,0.5,0.3,0,0)
 kernel <- c(1,1,1)
@@ -55,10 +71,10 @@ expect_equal(dilate(data,kernel), c(1,1,1.5,1,1,1,1.2,1.5,1.3,1,1))
 
 if (haveFan) {
     kernel <- shapeKernel(c(3,3), type="diamond")
-    expect_equal(erode(fan,kernel), readRDS("fan_eroded.rds"))
-    expect_equal(dilate(fan,kernel), readRDS("fan_dilated.rds"))
-    expect_equal(closing(fan,kernel), readRDS("fan_opened.rds"))
-    expect_equal(opening(fan,kernel), readRDS("fan_closed.rds"))
+    expect_equal(erode(fan,kernel), fanReference("fan_eroded.rds"))
+    expect_equal(dilate(fan,kernel), fanReference("fan_dilated.rds"))
+    expect_equal(closing(fan,kernel), fanReference("fan_opened.rds"))
+    expect_equal(opening(fan,kernel), fanReference("fan_closed.rds"))
 }
 
 
@@ -73,10 +89,10 @@ expect_equal(gaussianSmooth(data,c(1,1)), readRDS("2d_smooth_large.rds"))
 
 if (haveFan) {
     kernel <- shapeKernel(c(3,3), type="diamond")
-    expect_equal(meanFilter(fan,kernel), readRDS("fan_mean_filtered.rds"))
-    expect_equal(medianFilter(fan,kernel), readRDS("fan_median_filtered.rds"))
+    expect_equal(meanFilter(fan,kernel), fanReference("fan_mean_filtered.rds"))
+    expect_equal(medianFilter(fan,kernel), fanReference("fan_median_filtered.rds"))
 
-    expect_equal(sobelFilter(fan), readRDS("fan_sobel_filtered.rds"))
+    expect_equal(sobelFilter(fan), fanReference("fan_sobel_filtered.rds"))
 }
 
 

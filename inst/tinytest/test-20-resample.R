@@ -24,3 +24,14 @@ expect_equal(resample(data,grid,mitchellNetravaliKernel()), matrix(c(3,4,6,7),2,
 
 expect_equal(rescale(c(0,0,1,0,0),2,boxKernel()), c(0,0,0,0,1,1,0,0,0,0))
 expect_equal(rescale(c(0,0,1,0,0),2,triangleKernel()), c(0,0,0,0.25,0.75,0.75,0.25,0,0,0))
+
+# A kernel can be specified by name, with or without parameters
+expect_equal(resample(1:5,2.5,"mitchell-netravali"), 2.5)
+expect_equal(resample(c(0,0,1,0,0),2.5,"mitchell-netravali",B=0,C=0.5), resample(c(0,0,1,0,0),2.5,mnKernel(0,0.5)))
+
+# Presharpening with only one element along a dimension
+expect_equal(resample(5,1,mnKernel()), 5)
+data <- matrix(c(1,4,2,8,5,7,3,6,9), 3, 3)
+data3D <- array(data, c(3,3,1))
+expect_equal(rescale(data3D,1,mnKernel()), data3D)
+expect_equal(resample(data3D,cbind(c(1,2.5),c(2,1.5),1),mnKernel()), resample(data,cbind(c(1,2.5),c(2,1.5)),mnKernel()))
