@@ -293,7 +293,15 @@ kernelFunction <- function (name = c("box","triangle","mitchell-netravali","lanc
     else
         stop("Kernel function specification is not valid")
     
-    return (structure(list(name=name, ...), class=c("kernelFunction","kernel")))
+    params <- list(...)
+    if (name == "mitchell-netravali")
+    {
+        # Use the same defaults as mitchellNetravaliKernel()
+        for (param in setdiff(c("B","C"), names(params)))
+            params[[param]] <- 1/3
+    }
+    
+    return (structure(c(list(name=name),params), class=c("kernelFunction","kernel")))
 }
 
 #' @rdname kernels
