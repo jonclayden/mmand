@@ -17,15 +17,29 @@ implyVoxelSize <- function (x)
         return (NULL)
 }
 
-# Gives a result the geometry of the object it was calculated from, if that
-# was an imply image, as a dense image whatever the original's storage. By
-# default the result is on the same grid as the original; a different
-# geometry can be given, or FALSE where the result cannot have one. Anything
-# else is returned unchanged
+# Gives a result the geometry of the object it was calculated from. If that
+# was an imply image, the result is a dense image whatever the original's
+# storage. Otherwise any "pixdim" and "pixunits" attributes are copied across,
+# but no others, since they may not be valid for the result. By default the
+# result is on the same grid as the original; for imply images a different
+# geometry can be given, or FALSE where the result cannot have one, in which
+# case it is returned unchanged
 restoreGeometry <- function (result, original, geometry = NULL)
 {
-    if (isFALSE(geometry) || !isImplyImage(original))
+    if (isFALSE(geometry))
         return (result)
+    
+    if (!isImplyImage(original))
+    {
+        for (name in c("pixdim","pixunits"))
+        {
+            # Leave the result alone if there is nothing to copy
+            value <- attr(original, name, exact=TRUE)
+            if (!is.null(value))
+                attr(result, name) <- value
+        }
+        return (result)
+    }
     
     if (is.null(geometry))
     {
