@@ -62,7 +62,6 @@ importFrom(graphics,
   par,
   plot
 )
-importFrom(methods,as)
 importFrom(stats,
   dnorm,
   kmeans,

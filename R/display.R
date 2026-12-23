@@ -141,7 +141,7 @@ display.array <- function (x, max = NULL, ...)
         display.default(drop(x), ...)
     else
     {
-        x[x < 0] <- as(0, mode)
+        x[x < 0] <- 0L
         x[x > max] <- max
         
         if (dim3 == 2L)
