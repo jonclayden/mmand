@@ -414,6 +414,17 @@ closing <- function (x, kernel)
     return (restoreGeometry(erode(dilate(x, kernel), kernel), original))
 }
 
+# Check whether two arrays are equal up to an additive constant, allowing for
+# rounding error only
+differByConstant <- function (x, y)
+{
+    if (identical(x, y))
+        return (TRUE)
+    difference <- range(x - y)
+    tolerance <- 8 * .Machine$double.eps * max(abs(x), abs(y))
+    return (all(is.finite(difference)) && diff(difference) <= tolerance)
+}
+
 #' Skeletonise a numeric array
 #' 
 #' Skeletonisation is the process of thinning a shape to a medial line or
@@ -466,14 +477,28 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
     if (method == "lantuejoul")
     {
         result <- x - opening(x, kernel)
-        eroded <- x
+        eroded <- reference <- x
+        step <- 0
+        nextReference <- 1
     
         repeat
         {
             eroded <- erode(eroded, kernel)
-            if (all(eroded == 0))
+            if (all(eroded == 0) || differByConstant(eroded, reference))
                 break
             result <- pmax(result, eroded - opening(eroded,kernel))
+            
+            # Erosion need not ever reach zero: it may instead converge, cycle
+            # or keep subtracting a constant. In each case the residues repeat,
+            # so we can stop on returning to an earlier reference state. The
+            # reference is updated at doubling intervals, so that a cycle of
+            # any length will be found (Brent's algorithm)
+            step <- step + 1
+            if (step == nextReference)
+            {
+                reference <- eroded
+                nextReference <- 2 * nextReference
+            }
         }
     }
     else if (method == "beucher")
