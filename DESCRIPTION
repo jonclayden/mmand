@@ -4,10 +4,11 @@ Date: 2026-12-22
 Title: Mathematical Morphology in Any Number of Dimensions
 Authors@R: c(person("Jon", "Clayden", role=c("cre","aut"),
     email="code@clayden.org", comment=c(ORCID="0000-0002-6608-0619")))
-Depends: R (>= 3.5.0)
-Imports: methods, Rcpp
-LinkingTo: Rcpp, imply
-Suggests: loder, tinytest, covr, imply (>= 0.2.0)
+Depends: R (>= 4.2.0)
+Imports: Rcpp
+LinkingTo: Rcpp, imply (>= 0.2.0)
+Suggests: loder, tinytest, covr, imply
+SystemRequirements: C++17
 Description: Provides tools for performing mathematical morphology operations,
     such as erosion and dilation, on data of arbitrary dimensionality. Can also
     be used for finding connected components, resampling, filtering, smoothing
