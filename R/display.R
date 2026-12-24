@@ -220,7 +220,12 @@ sketch <- function (x, invert = FALSE, width = getOption("width"), squash = 0.5)
         scaleFactors <- scaleFactors * width / ncol(x)
     x <- rescale(x, scaleFactors, triangleKernel())
     
-    indices <- round((x - min(attribs$range)) * (n-1) / (max(attribs$range) - min(attribs$range))) + 1
+    # A constant image has no range of its own, so judge its value against zero
+    limits <- range(attribs$range)
+    if (limits[1] == limits[2])
+        limits <- if (limits[1] == 0) c(0,1) else range(0, limits)
+    
+    indices <- round((x - limits[1]) * (n-1) / (limits[2] - limits[1])) + 1
     chars <- structure(scale[indices], dim=dim(x))
     
     apply(chars, 1, function(line) cat(paste0(paste(line,collapse=""),"\n")))
