@@ -73,8 +73,8 @@ if (haveFan) {
     kernel <- shapeKernel(c(3,3), type="diamond")
     expect_equal(erode(fan,kernel), fanReference("fan_eroded.rds"))
     expect_equal(dilate(fan,kernel), fanReference("fan_dilated.rds"))
-    expect_equal(closing(fan,kernel), fanReference("fan_opened.rds"))
-    expect_equal(opening(fan,kernel), fanReference("fan_closed.rds"))
+    expect_equal(opening(fan,kernel), fanReference("fan_opened.rds"))
+    expect_equal(closing(fan,kernel), fanReference("fan_closed.rds"))
 }
 
 
