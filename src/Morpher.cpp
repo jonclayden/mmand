@@ -211,8 +211,13 @@ std::vector<double> & Morpher::run ()
     double kernelSum = 0.0;
     if (renormalise && mergeOp == SumOp)
     {
+        // NA elements are never visited, so they don't count towards the sum
         for (size_t k=0; k<kernelArray->size(); k++)
-            kernelSum += kernelArray->at(k);
+        {
+            const double kernelValue = kernelArray->at(k);
+            if (!R_IsNA(kernelValue))
+                kernelSum += kernelValue;
+        }
     }
     
     // A voxel is "interior" if every surviving kernel offset, added to its
