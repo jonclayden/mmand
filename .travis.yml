@@ -1,6 +1,0 @@
-language: r
-os: linux
-cache: packages
-
-after_success:
-  - Rscript -e 'covr::coveralls()'

@@ -1,7 +1,4 @@
-^\.travis\.yml$
-^\.covrignore$
 ^README\.Rmd$
-^appveyor\.yml$
 ^\.github$
 ^\.cache$
 ^\.claude$
