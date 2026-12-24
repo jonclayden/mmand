@@ -112,7 +112,13 @@ rescale <- function (x, factor, kernel, ...)
         factor <- rep(factor, length.out=nDims)
     
     points <- lapply(seq_len(nDims), function(i) {
-        newLength <- ceiling(dims[i] * factor[i])
+        # Round up, unless the length is only above a whole number due to
+        # floating-point error, as for 100 * 1.1
+        newLength <- dims[i] * factor[i]
+        nearest <- round(newLength)
+        if (nearest < 1 || abs(newLength - nearest) > 1e-8 * nearest)
+            nearest <- ceiling(newLength)
+        newLength <- nearest
         locs <- seq(0.5, dims[i]+0.5, length.out=newLength+1)
         locs <- locs + diff(locs[1:2]) / 2
         locs <- locs[1:newLength]
