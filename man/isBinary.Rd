@@ -6,6 +6,8 @@
 \title{Check for a binary array}
 \usage{
 isBinary(x)
+
+binary(x)
 }
 \arguments{
 \item{x}{An object that can be coerced to a numeric array.}
@@ -17,13 +19,14 @@ A logical value indicating whether the array is binary or not.
   \code{"value"}. If the array contains missing values the result will be
   \code{FALSE} if it has more than one unique nonzero value regardless, and
   \code{NA} otherwise. In the latter case the attribute gives the nonzero
-  value that was found, if any.
+  value that was found, if any. The \code{binary} function returns
+  \code{FALSE} in place of \code{NA}.
 }
 \description{
 This function checks whether a numeric array is binary, with only one unique
-nonzero value, or not. \code{isBinary} is the preferred name, with
+nonzero value, or not. \code{isBinary} is the preferred function, with
 \code{binary} retained for compatibility with earlier versions of the
-package.
+package. They differ only in that \code{binary} never returns \code{NA}.
 }
 \examples{
 isBinary(c(0,0,2,2))

@@ -94,9 +94,9 @@ morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","==")
 #' Check for a binary array
 #' 
 #' This function checks whether a numeric array is binary, with only one unique
-#' nonzero value, or not. \code{isBinary} is the preferred name, with
+#' nonzero value, or not. \code{isBinary} is the preferred function, with
 #' \code{binary} retained for compatibility with earlier versions of the
-#' package.
+#' package. They differ only in that \code{binary} never returns \code{NA}.
 #' 
 #' @param x An object that can be coerced to a numeric array.
 #' @return A logical value indicating whether the array is binary or not.
@@ -105,7 +105,8 @@ morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","==")
 #'   \code{"value"}. If the array contains missing values the result will be
 #'   \code{FALSE} if it has more than one unique nonzero value regardless, and
 #'   \code{NA} otherwise. In the latter case the attribute gives the nonzero
-#'   value that was found, if any.
+#'   value that was found, if any. The \code{binary} function returns
+#'   \code{FALSE} in place of \code{NA}.
 #' 
 #' @examples
 #' isBinary(c(0,0,2,2))
@@ -113,15 +114,23 @@ morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","==")
 #' isBinary(c(0,1,1,NA))
 #' @author Jon Clayden <code@@clayden.org>
 #' @seealso \code{\link{binarise}}
-#' @aliases binary
-#' @export isBinary binary
-isBinary <- binary <- function (x)
+#' @export
+isBinary <- function (x)
 {
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
         stop("Array must be numeric")
     
     return (.Call(C_is_binary, x))
+}
+
+#' @rdname isBinary
+#' @export
+binary <- function (x)
+{
+    # Existing code may use the result as a condition, which can't be NA
+    result <- isBinary(x)
+    return (if (is.na(result)) FALSE else result)
 }
 
 #' Binarise a numeric array

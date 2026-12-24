@@ -118,13 +118,15 @@ expect_equal(dilate(c(0,1,1,1,0),c(1,NA,1)), dilate(c(0,1,1,1,0),c(1,0,1)))
 # are, unless there are two different nonzero values regardless
 for (data in list(c(NA,2,2), c(2,NA,2), c(2,2,NA), c(0L,2L,NA), c(NaN,2))) {
     expect_equal(isBinary(data), structure(NA,value=2))
+    expect_identical(binary(data), FALSE)
 }
 expect_equal(isBinary(c(NA,0,0)), structure(NA,value=NA_real_))
 expect_equal(isBinary(c(TRUE,FALSE)), structure(TRUE,value=1))
 for (data in list(c(NA,1,2), c(1,NA,2), c(1,2,NA))) {
     expect_identical(isBinary(data), FALSE)
 }
-expect_identical(binary, isBinary)
+expect_identical(binary(c(0,2,2)), isBinary(c(0,2,2)))
+expect_identical(binary(c(0,1,2)), FALSE)
 expect_equal(dilate(c(NA,0,1,0,0),c(1,1,1)), rev(dilate(c(0,0,1,0,NA),c(1,1,1))))
 
 # The Beucher method may not terminate unless the kernel includes its centre
