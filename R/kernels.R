@@ -262,7 +262,7 @@ gaussianKernel <- function (sigma, dim = length(sigma), size = 6*sigma, normalis
 sobelKernel <- function (dim, axis = 1)
 {
     if (!(axis %in% 0:dim))
-        stop("The axis should be between 0 and #{dim}")
+        stop("The axis should be between 0 and ", dim)
     
     parts <- rep(list(c(1,2,1) / 4), dim)
     if (axis > 0)

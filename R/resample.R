@@ -57,9 +57,9 @@ resample.default <- function (x, points, kernel, pointType = c("auto","general",
     
     pointType <- match.arg(pointType)
     if (pointType == "general" && (!is.matrix(points) || ncol(points) != nDims))
-        stop("Points must be specified as a matrix with #{nDims} columns")
+        stop("Points must be specified as a matrix with ", nDims, " column(s)")
     else if (pointType == "grid" && (!is.list(points) || length(points) != nDims))
-        stop("Points must be specified as a list of length #{nDims}")
+        stop("Points must be specified as a list of length ", nDims)
     else if (pointType == "auto")
     {
         if (is.matrix(points) && ncol(points) == nDims)
