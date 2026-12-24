@@ -42,3 +42,9 @@ expect_equal(length(rescale(runif(10),1.11,triangleKernel())), 12L)
 
 expect_error(resample(diag(3),matrix(1,2,3),boxKernel(),pointType="general"), "matrix with 2 column")
 expect_error(resample(diag(3),list(1),boxKernel(),pointType="grid"), "list of length 2")
+
+# Invalid kernel functions should give errors, with any memory being released
+badKernel <- structure(list(name="nonexistent"), class=c("kernelFunction","kernel"))
+expect_error(sampleKernelFunction(badKernel,0), "Unsupported kernel")
+expect_error(resample(diag(3)>0,list(1:3,1:3),badKernel), "Unsupported kernel")
+expect_error(resample(diag(3)>0,list(1:3,1:3),kernelFunction("mitchell-netravali",B="a")))

@@ -61,3 +61,5 @@ if (requireNamespace("imply", quietly=TRUE)) {
     seriesImage <- imply::denseImage(series, voxelSize=c(1,2), spatial=2L)
     expect_equal(as.array(distanceTransform(seriesImage)), distanceTransform(series, c(1,2,1)))
 }
+
+expect_error(distanceTransform(structure(diag(3),pixdim="a")))
