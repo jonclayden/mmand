@@ -52,7 +52,7 @@
 #'   Defaults to the length of \code{width} or \code{sigma}, where available.
 #' @param size A numeric vector giving the width of the kernel in each
 #'   dimension, which will be rounded up to the nearest odd integer. Defaults
-#'   to four times the corresponding \code{sigma} value.
+#'   to six times the corresponding \code{sigma} value.
 #' @param type A string giving the type of shape to produce. In one dimension,
 #'   these shapes are all equivalent.
 #' @param binary If \code{FALSE}, the value of the kernel at each point

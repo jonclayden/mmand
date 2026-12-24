@@ -141,7 +141,8 @@ public:
     double evaluate (const double x) const;
 };
 
-// Lanczos kernel: windowed sinc kernel with three lobes
+// Lanczos kernel: windowed sinc kernel with five lobes, namely the central one
+// and two on each side, giving a support of 3.0
 class LanczosKernel : public Kernel
 {
 public:

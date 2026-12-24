@@ -81,7 +81,7 @@ applied to each value.
 Derived from these basic operations are the *opening* and *closing* functions. 
 These apply both basic operations, using the same kernel, but in different 
 orders: an opening is an erosion followed by a dilation, whereas a closing is a 
-dilation followed by an opening.
+dilation followed by an erosion.
 
 
 ``` r
@@ -329,14 +329,14 @@ As we might expect, the largest components—which label only the "on" areas of
 the image—correspond to (most of) the ring of fan blades, and the bright part
 of the central hub.
 
-This is can be a useful tool for "segmentation", or dividing an image into
+This can be a useful tool for "segmentation", or dividing an image into
 coherent areas.
 
 ## The distance transform
 
 A useful operation in certain contexts is the distance transform, which
 calculates the distance from each pixel to a region of interest. There are
-signed an unsigned variants, with the former also calculating the distance
+signed and unsigned variants, with the former also calculating the distance
 to the boundary within the region of interest itself. We can use the
 thresholded image from above to illustrate the point:
 

@@ -79,7 +79,7 @@ Does not need to be equal for all dimensions. Will be recycled to length
 
 \item{size}{A numeric vector giving the width of the kernel in each
 dimension, which will be rounded up to the nearest odd integer. Defaults
-to four times the corresponding \code{sigma} value.}
+to six times the corresponding \code{sigma} value.}
 
 \item{axis}{The axis along which the gradient operator will be applied.}
 
