@@ -13,7 +13,7 @@ options(mmand.threads=2L)
 # Binary mathematical morphology
 data <- c(0,0,1,0,0,0,1,1,1,0,0)
 kernel <- c(1,1,1)
-expect_true(binary(data))
+expect_true(isBinary(data))
 expect_equal(erode(data,kernel), c(0,0,0,0,0,0,0,1,0,0,0))
 expect_equal(dilate(data,kernel), c(0,1,1,1,0,1,1,1,1,1,0))
 expect_equal(skeletonise(data,kernel), c(0,0,1,0,0,0,0,1,0,0,0))
@@ -61,7 +61,7 @@ setTimeLimit()
 # Greyscale mathematical morphology
 data <- c(0,0,0.5,0,0,0,0.2,0.5,0.3,0,0)
 kernel <- c(1,1,1)
-expect_false(binary(data))
+expect_false(isBinary(data))
 expect_equal(erode(data,kernel), c(0,0,0,0,0,0,0,0.2,0,0,0))
 expect_equal(dilate(data,kernel), c(0,0.5,0.5,0.5,0,0.2,0.5,0.5,0.5,0.3,0))
 
@@ -102,3 +102,31 @@ expect_equal(binarise(data)[3], 1)
 expect_equal(threshold(data,0.5)[3], 1)
 expect_equal(threshold(data,0.5,binarise=FALSE)[3], 0.95)
 expect_equal(threshold(data,method="kmeans")[3], 1)
+
+# Missing kernel elements are ignored
+data <- c(1,2,4,8,16)
+expect_equal(morph(data,c(1,NA,1),operator="*",merge="sum"), c(4,5,10,20,16))
+expect_equal(morph(data,c(1,NA,1),operator="*",merge="sum",renormalise=FALSE), c(2,5,10,20,8))
+expect_equal(dilate(data,c(NA,1,1)), rev(dilate(rev(data),c(1,1,NA))))
+expect_equal(dilate(data,c(NA,1,1)), dilate(data,c(0,1,1)))
+expect_equal(erode(data,c(1,1,NA)), erode(data,c(1,1,0)))
+expect_equal(erode(data,c(NA,1,1)), erode(data,c(0,1,1)))
+expect_equal(erode(c(0,1,1,1,0),c(1,NA,1)), erode(c(0,1,1,1,0),c(1,0,1)))
+expect_equal(dilate(c(0,1,1,1,0),c(1,NA,1)), dilate(c(0,1,1,1,0),c(1,0,1)))
+
+# Missing values make it uncertain whether an array is binary, wherever they
+# are, unless there are two different nonzero values regardless
+for (data in list(c(NA,2,2), c(2,NA,2), c(2,2,NA), c(0L,2L,NA), c(NaN,2))) {
+    expect_equal(isBinary(data), structure(NA,value=2))
+}
+expect_equal(isBinary(c(NA,0,0)), structure(NA,value=NA_real_))
+expect_equal(isBinary(c(TRUE,FALSE)), structure(TRUE,value=1))
+for (data in list(c(NA,1,2), c(1,NA,2), c(1,2,NA))) {
+    expect_identical(isBinary(data), FALSE)
+}
+expect_identical(binary, isBinary)
+expect_equal(dilate(c(NA,0,1,0,0),c(1,1,1)), rev(dilate(c(0,0,1,0,NA),c(1,1,1))))
+
+# The Beucher method may not terminate unless the kernel includes its centre
+expect_error(skeletonise(c(0,1,1,1,0),c(1,0,1),method="beucher"), "central element")
+expect_error(skeletonise(c(0,1,1,1,0),c(1,NA,1),method="beucher"), "central element")

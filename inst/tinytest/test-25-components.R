@@ -3,7 +3,7 @@ data <- c(0,0,1,0,0,0,1,1,1,0,0)
 kernel <- c(1,1,1)
 
 # Components are numbered in order of their first element
-expect_true(symmetric(kernel))
+expect_true(isCentrosymmetric(kernel))
 expect_identical(components(data,kernel), c(NA,NA,1L,NA,NA,NA,2L,2L,2L,NA,NA))
 
 # 1 1 0

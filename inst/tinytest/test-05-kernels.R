@@ -43,3 +43,23 @@ expect_true(isKernelArray(shapeKernel(3)))
 # Plotting
 plot(boxKernel())
 plot(shapeKernel(3))
+
+# A "dim" shorter than the width, sigma or size truncates it
+expect_equal(shapeKernel(c(3,5,7),dim=2,type="disc"), shapeKernel(c(3,5),type="disc"))
+expect_equal(shapeKernel(c(3,5),dim=1), shapeKernel(3))
+expect_equal(gaussianKernel(c(1,2),dim=1), gaussianKernel(1))
+expect_equal(gaussianKernel(c(1,1),size=c(3,5,7)), gaussianKernel(c(1,1),size=c(3,5)))
+
+expect_error(sobelKernel(2,axis=3), "between 0 and 2")
+
+# Missing values are only symmetric with each other
+expect_false(isCentrosymmetric(c(NA,0,1)))
+expect_false(isCentrosymmetric(c(1,0,NA)))
+expect_true(isCentrosymmetric(c(NA,0,NA)))
+
+# This is point symmetry in any number of dimensions, not transposition
+expect_true(isCentrosymmetric(matrix(c(0,0,0,1,1,1,0,0,0),3,3)))
+expect_false(isCentrosymmetric(matrix(c(1,2,3,2,4,5,3,5,6),3,3)))
+expect_true(isCentrosymmetric(array(c(1:4,4:1),c(2,2,2))))
+expect_false(isCentrosymmetric(array(1:8,c(2,2,2))))
+expect_identical(symmetric, isCentrosymmetric)

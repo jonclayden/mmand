@@ -35,3 +35,10 @@ data <- matrix(c(1,4,2,8,5,7,3,6,9), 3, 3)
 data3D <- array(data, c(3,3,1))
 expect_equal(rescale(data3D,1,mnKernel()), data3D)
 expect_equal(resample(data3D,cbind(c(1,2.5),c(2,1.5),1),mnKernel()), resample(data,cbind(c(1,2.5),c(2,1.5)),mnKernel()))
+
+# Floating-point error in the scale factor should not add an extra element
+expect_equal(length(rescale(runif(100),1.1,triangleKernel())), 110L)
+expect_equal(length(rescale(runif(10),1.11,triangleKernel())), 12L)
+
+expect_error(resample(diag(3),matrix(1,2,3),boxKernel(),pointType="general"), "matrix with 2 column")
+expect_error(resample(diag(3),list(1),boxKernel(),pointType="grid"), "list of length 2")
