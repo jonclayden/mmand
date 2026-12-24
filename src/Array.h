@@ -13,7 +13,7 @@ struct Neighbourhood
     std::vector<ptrdiff_t> offsets;
 };
 
-// Shared by ArrayGeometry::getNeighbourhood()'s three overloads. The
+// Shared by ArrayGeometry::getNeighbourhood()'s two overloads. The
 // calculation only ever touches dims, never any array's data, so it isn't a
 // member and doesn't need to be templated on an element type. Builds its
 // offsets by walking with imply::OffsetWalker
@@ -76,7 +76,6 @@ public:
         return n;
     }
     
-    Neighbourhood getNeighbourhood () const { return computeNeighbourhood(nDims, dims, dims); }
     Neighbourhood getNeighbourhood (const int width) const
     {
         std::vector<int> widths(nDims, width);
@@ -97,14 +96,6 @@ protected:
     std::vector<DataType> ownedData;   // populated only when a copy was unavoidable; empty otherwise
     imply::View<const DataType> data;  // always the actual accessor, pointing at ownedData or external memory
     
-    static size_t product (const std::vector<int> &dims)
-    {
-        size_t n = 1;
-        for (size_t i=0; i<dims.size(); i++)
-            n *= size_t(dims[i]);
-        return n;
-    }
-    
 public:
     typedef const DataType & ConstReference;
     typedef imply::StrideIterator<const DataType> ConstIterator;
@@ -112,7 +103,7 @@ public:
     // Zero-copy: wraps memory owned by someone else (typically R's own
     // storage for a REALSXP) for the lifetime of this object
     ArrayView (const DataType *ptr, const std::vector<int> &dims)
-        : ArrayGeometry(dims), data(ptr, product(dims)) {}
+        : ArrayGeometry(dims), data(ptr, this->size()) {}
     
     // Owning: used when the source needed converting first, so a copy can't
     // be avoided. Moved in, not copied again, so this remains a single copy
@@ -166,8 +157,6 @@ public:
     
     Array (const ArrayView<DataType> &view)
         : ArrayGeometry(view), data(view.begin(), view.end()) {}
-    
-    void fill (const DataType &value) { data.assign(data.size(), value); }
     
     ConstIterator begin () const { return ConstIterator(data.data()); }
     Iterator begin () { return Iterator(data.data()); }

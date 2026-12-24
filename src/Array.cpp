@@ -2,7 +2,7 @@
 
 #include "Array.h"
 
-// Shared by ArrayGeometry::getNeighbourhood()'s three overloads. Builds the
+// Shared by ArrayGeometry::getNeighbourhood()'s two overloads. Builds the
 // candidate offset table by walking with imply::OffsetWalker over the
 // neighbourhood's widths, but with the target array's strides
 Neighbourhood computeNeighbourhood (const int nDims, const std::vector<int> &dims, const std::vector<int> &widths)

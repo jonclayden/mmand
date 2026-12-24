@@ -135,9 +135,6 @@ protected:
     double samplePoint (std::vector<int> &base, const std::vector<double> &offset, const int dim, double *scratch);
     
 public:
-    Resampler ()
-        : original(NULL), working(NULL), kernel(NULL), threads(0) {}
-
     Resampler (const ArrayView<double> *original, Kernel * const kernel)
         : original(original), working(NULL), kernel(kernel), threads(0)
     {

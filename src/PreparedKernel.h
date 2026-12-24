@@ -89,18 +89,12 @@ public:
     ptrdiff_t offset (const size_t i) const { return offsets[i]; }
     const std::vector<int> & relativeLoc (const size_t i) const { return relativeLocs[i]; }
 
-    // Per-dimension min/max relative location among the surviving elements
-    // only -- the kernel's actual contributing footprint, which may be
-    // narrower than, or asymmetric within, its nominal bounding box. Used to
-    // precompute the interior region within which every surviving offset is
-    // guaranteed in-bounds, so the per-element boundary check can be skipped
-    // there entirely (see Morpher::run())
-    const std::vector<int> & minRelativeLoc () const { return minRel; }
-    const std::vector<int> & maxRelativeLoc () const { return maxRel; }
-
     // A location is "interior" to an array of the given dimensions if every
     // surviving offset, added to it, is guaranteed to stay in bounds in every
-    // dimension: that is, if lo[j] <= loc[j] < hi[j] for every j
+    // dimension: that is, if lo[j] <= loc[j] < hi[j] for every j. This uses the
+    // kernel's actual contributing footprint, which may be narrower than, or
+    // asymmetric within, its nominal bounding box. The per-element boundary
+    // check can be skipped entirely at such locations (see Morpher::run())
     void interiorBounds (const std::vector<int> &dims, std::vector<int> &lo, std::vector<int> &hi) const
     {
         const size_t nDims = dims.size();
