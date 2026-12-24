@@ -14,7 +14,8 @@ skeletonise(x, kernel = NULL, method = c("lantuejoul", "beucher",
 
 \item{kernel}{An array representing the kernel to be used for the underlying
 morphology operations. The kernel is fixed for the \code{"hitormiss"}
-method, so this argument will be ignored.}
+method, so this argument will be ignored. For the \code{"beucher"} method
+its central element must be nonzero.}
 
 \item{method}{A string giving the method to use. See Details.}
 }
