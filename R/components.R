@@ -1,15 +1,31 @@
-#' Check for a symmetric array
+#' Check for a centrosymmetric array
 #' 
-#' This function checks whether a numeric array is symmetric, in the sense of
-#' transposition. This is tested by comparing the reversed vectorised array to
-#' the unreversed equivalent.
+#' This function checks whether a numeric array is centrosymmetric, meaning
+#' that it is unchanged by reversing the order of its elements along every
+#' dimension at once. This applies to arrays of any dimensionality, and differs
+#' from the symmetry tested by \code{\link{isSymmetric}}, which compares a
+#' matrix to its transpose. \code{isCentrosymmetric} is the preferred name, with
+#' \code{symmetric} retained for compatibility with earlier versions of the
+#' package.
+#' 
+#' Missing values are treated as matching only each other. In a kernel array
+#' they represent elements that are not part of the kernel.
 #' 
 #' @param x An object that can be coerced to a numeric array.
-#' @return A logical value indicating whether the array is symmetric or not.
+#' @return A logical value indicating whether the array is centrosymmetric or
+#'   not.
 #' 
+#' @examples
+#' isCentrosymmetric(c(1,2,1))
+#' 
+#' # Centrosymmetric, but not equal to its transpose
+#' x <- matrix(c(0,0,0,1,1,1,0,0,0), 3, 3)
+#' isCentrosymmetric(x)
+#' isSymmetric(x)
 #' @author Jon Clayden <code@@clayden.org>
-#' @export
-symmetric <- function (x)
+#' @aliases symmetric
+#' @export isCentrosymmetric symmetric
+isCentrosymmetric <- symmetric <- function (x)
 {
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
@@ -69,7 +85,7 @@ components.default <- function (x, kernel, threads = getOption("mmand.threads"),
     if (any(dim(kernel) %% 2 != 1))
         stop("Kernel must have odd width in all dimensions")
     
-    if (!symmetric(kernel))
+    if (!isCentrosymmetric(kernel))
         stop("Kernel must be symmetric")
     
     if (length(dim(kernel)) < length(dim(x)))

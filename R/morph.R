@@ -381,7 +381,7 @@ dilate <- function (x, kernel)
 {
     original <- x
     x <- as.array(x)
-    if (!symmetric(kernel))
+    if (!isCentrosymmetric(kernel))
         kernel <- array(rev(kernel), dim=dim(as.array(kernel)))
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
