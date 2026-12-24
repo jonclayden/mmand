@@ -120,12 +120,14 @@ RcppExport SEXP is_binary (SEXP data_)
 {
 BEGIN_RCPP
     NumericVector data(data_);
-    bool isBinary = true;
+    bool isBinary = true, anyMissing = false;
     double nonzeroValue = NA_REAL;
     
     for (int i=0; i<data.length(); i++)
     {
-        if (data[i] != 0.0)
+        if (ISNAN(data[i]))
+            anyMissing = true;
+        else if (data[i] != 0.0)
         {
             if (R_IsNA(nonzeroValue))
                 nonzeroValue = data[i];
@@ -137,7 +139,9 @@ BEGIN_RCPP
         }
     }
     
-    RObject result = wrap(isBinary);
+    // Two different nonzero values settle the matter, but otherwise the
+    // result is unknown if there are any missing values
+    LogicalVector result(1, !isBinary ? FALSE : (anyMissing ? NA_LOGICAL : TRUE));
     if (isBinary)
         result.attr("value") = nonzeroValue;
     return result;
@@ -152,7 +156,9 @@ BEGIN_RCPP
     
     for (int i=0; i<data.length()/2; i++)
     {
-        if (!R_IsNA(data[i]) && data[i] != data[data.length()-i-1])
+        // Missing values only match each other
+        const double value = data[i], mirrorValue = data[data.length()-i-1];
+        if (R_IsNA(value) != R_IsNA(mirrorValue) || (!R_IsNA(value) && value != mirrorValue))
         {
             isSymmetric = false;
             break;

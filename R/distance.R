@@ -76,16 +76,16 @@ distanceTransform.default <- function (x, pixdim = TRUE, signed = FALSE, threads
         }
     }
     
-    isBinary <- binary(x)
+    binaryStatus <- isBinary(x)
     if (signed)
     {
-        if (!isBinary)
+        if (!isTRUE(binaryStatus))
         {
             x <- binarise(x)
             value <- 1
         }
         else
-            value <- attr(isBinary, "value")
+            value <- attr(binaryStatus, "value")
         returnValue <- .Call(C_distance_transform, x, pixdim, threads) - .Call(C_distance_transform, value-x, pixdim, threads)
     }
     else

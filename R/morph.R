@@ -94,16 +94,28 @@ morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","==")
 #' Check for a binary array
 #' 
 #' This function checks whether a numeric array is binary, with only one unique
-#' nonzero value, or not.
+#' nonzero value, or not. \code{isBinary} is the preferred name, with
+#' \code{binary} retained for compatibility with earlier versions of the
+#' package.
 #' 
 #' @param x An object that can be coerced to a numeric array.
 #' @return A logical value indicating whether the array is binary or not.
 #'   Binary in this case means that the array contains only one unique nonzero
-#'   value, which is stored with the return value in an attribute.
+#'   value, which is stored with the return value in an attribute called
+#'   \code{"value"}. If the array contains missing values the result will be
+#'   \code{FALSE} if it has more than one unique nonzero value regardless, and
+#'   \code{NA} otherwise. In the latter case the attribute gives the nonzero
+#'   value that was found, if any.
 #' 
+#' @examples
+#' isBinary(c(0,0,2,2))
+#' isBinary(c(0,1,2,NA))
+#' isBinary(c(0,1,1,NA))
 #' @author Jon Clayden <code@@clayden.org>
-#' @export
-binary <- function (x)
+#' @seealso \code{\link{binarise}}
+#' @aliases binary
+#' @export isBinary binary
+isBinary <- binary <- function (x)
 {
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))
@@ -338,16 +350,20 @@ erode <- function (x, kernel)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
     
-    greyscaleImage <- !binary(x)
+    # An image that may or may not be binary, due to NAs, is taken as greyscale
+    greyscaleImage <- !isTRUE(isBinary(x))
     nNeighboursNot <- valueNot <- NULL
     
     if (greyscaleImage)
-        operator <- ifelse(binary(kernel), "i", "-")
+    {
+        # Missing kernel elements are ignored, so they don't affect flatness
+        operator <- ifelse(isFALSE(isBinary(kernel)), "-", "i")
+    }
     else
     {
         # Kernels with zero at the origin mess up the heuristics
         operator <- "i"
-        if (kernel[ceiling(length(kernel)/2)] != 0)
+        if (isTRUE(kernel[ceiling(length(kernel)/2)] != 0))
         {
             valueNot <- 0
             if (all(dim(kernel) <= 3))
@@ -370,15 +386,19 @@ dilate <- function (x, kernel)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
     
-    greyscaleImage <- !binary(x)
+    # An image that may or may not be binary, due to NAs, is taken as greyscale
+    greyscaleImage <- !isTRUE(isBinary(x))
     nNeighboursNot <- value <- NULL
     
     if (greyscaleImage)
-        operator <- ifelse(binary(kernel), "i", "+")
+    {
+        # Missing kernel elements are ignored, so they don't affect flatness
+        operator <- ifelse(isFALSE(isBinary(kernel)), "+", "i")
+    }
     else
     {
         operator <- "i"
-        if (kernel[ceiling(length(kernel)/2)] != 0)
+        if (isTRUE(kernel[ceiling(length(kernel)/2)] != 0))
         {
             value <- 0
             if (all(dim(kernel) <= 3))
@@ -469,7 +489,7 @@ differByConstant <- function (x, y)
 skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul","beucher","hitormiss"))
 {
     method <- match.arg(method)
-    isBinary <- binary(x)
+    binaryStatus <- isBinary(x)
     original <- x
     x <- result <- as.array(x)
     nDims <- sum(dim(x) > 1)
@@ -503,7 +523,7 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
     }
     else if (method == "beucher")
     {
-        if (!isBinary)
+        if (!isTRUE(binaryStatus))
             warning("The Beucher skeletonisation method will not preserve a greyscale")
         
         repeat
@@ -516,12 +536,12 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
     }
     else
     {
-        if (!isBinary)
+        if (!isTRUE(binaryStatus))
             stop("The hit-or-miss transform skeletonisation method only works with binary images")
         if (nDims != 2)
             stop("The hit-or-miss transform skeletonisation method is only implemented in 2D")
         
-        x <- x / attr(isBinary, "value")
+        x <- x / attr(binaryStatus, "value")
         k1 <- matrix(c(0,NA,1,0,1,1,0,NA,1), 3, 3)
         k2 <- matrix(c(NA,1,NA,0,1,1,0,0,NA), 3, 3)
         rotateKernel <- function(k) t(apply(k, 2, rev))
