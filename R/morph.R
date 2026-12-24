@@ -468,7 +468,8 @@ differByConstant <- function (x, y)
 #'   \code{\link{morph}} method exists.
 #' @param kernel An array representing the kernel to be used for the underlying
 #'   morphology operations. The kernel is fixed for the \code{"hitormiss"}
-#'   method, so this argument will be ignored.
+#'   method, so this argument will be ignored. For the \code{"beucher"} method
+#'   its central element must be nonzero.
 #' @param method A string giving the method to use. See Details.
 #' @return A skeletonised array with the same dimensions as the original array.
 #' 
@@ -525,6 +526,13 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
     {
         if (!isTRUE(binaryStatus))
             warning("The Beucher skeletonisation method will not preserve a greyscale")
+        
+        # Erosion is only sure to stay within the original shape, and so the
+        # algorithm to finish, if the kernel includes its own centre
+        if (!isKernelArray(kernel))
+            kernel <- kernelArray(kernel)
+        if (!isTRUE(kernel[ceiling(length(kernel)/2)] != 0))
+            stop("The Beucher skeletonisation method requires a kernel whose central element is nonzero")
         
         repeat
         {
