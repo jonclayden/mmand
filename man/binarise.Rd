@@ -5,11 +5,14 @@
 \alias{binarize}
 \title{Binarise a numeric array}
 \usage{
-binarise(x)
+binarise(x, ...)
 }
 \arguments{
 \item{x}{An object that can be coerced to an array, or for which a
 \code{\link{morph}} method exists.}
+
+\item{\dots}{Additional arguments to \code{\link{morph}}, such as
+\code{threads}.}
 }
 \value{
 A morphed array with the same dimensions as the original array.

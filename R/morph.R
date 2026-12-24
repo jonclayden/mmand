@@ -130,6 +130,8 @@ isBinary <- binary <- function (x)
 #' 
 #' @param x An object that can be coerced to an array, or for which a
 #'   \code{\link{morph}} method exists.
+#' @param \dots Additional arguments to \code{\link{morph}}, such as
+#'   \code{threads}.
 #' @return A morphed array with the same dimensions as the original array.
 #' 
 #' @author Jon Clayden <code@@clayden.org>
@@ -137,9 +139,9 @@ isBinary <- binary <- function (x)
 #'   \code{\link{erode}} for mathematical morphology functions.
 #' @aliases binarize
 #' @export binarise binarize
-binarise <- binarize <- function (x)
+binarise <- binarize <- function (x, ...)
 {
-    return (morph(x, kernel=1, operator="1", valueNot=0))
+    return (morph(x, kernel=1, operator="1", valueNot=0, ...))
 }
 
 #' Threshold a numeric array or vector
@@ -220,6 +222,8 @@ threshold <- function (x, level, method = c("literal","kmeans"), binarise = TRUE
 #'   \code{\link{morph}} method exists.
 #' @param sigma A numeric vector giving the standard deviation of the kernel in
 #'   each dimension. Can have lower dimensionality than the target array.
+#' @param \dots Additional arguments to \code{\link{morph}}, such as
+#'   \code{threads}.
 #' @return A morphed array with the same dimensions as the original array.
 #' 
 #' @author Jon Clayden <code@@clayden.org>
@@ -228,9 +232,9 @@ threshold <- function (x, level, method = c("literal","kmeans"), binarise = TRUE
 #'   also used by this function), and \code{\link{erode}} for mathematical
 #'   morphology functions.
 #' @export
-gaussianSmooth <- function (x, sigma)
+gaussianSmooth <- function (x, sigma, ...)
 {
-    morphFun <- function(y,k) morph(y, k, operator="*", merge="sum")
+    morphFun <- function(y,k) morph(y, k, operator="*", merge="sum", ...)
     
     kernels <- lapply(seq_along(sigma), function(i) {
         currentSigma <- replace(rep(0,length(sigma)), i, sigma[i])
@@ -252,6 +256,8 @@ gaussianSmooth <- function (x, sigma)
 #' @param axis For \code{sobelFilter}, the axis along which to apply the
 #'   operator, or 0 to apply it along all directions and generate a magnitude
 #'   image. See also \code{\link{sobelKernel}}.
+#' @param \dots Additional arguments to \code{\link{morph}}, such as
+#'   \code{threads}.
 #' @return A morphed array with the same dimensions as the original array.
 #' 
 #' @author Jon Clayden <code@@clayden.org>
@@ -259,21 +265,21 @@ gaussianSmooth <- function (x, sigma)
 #'   and \code{\link{kernels}} for kernel-generating functions.
 #' @rdname filters
 #' @export
-meanFilter <- function (x, kernel)
+meanFilter <- function (x, kernel, ...)
 {
-    return (morph(x, kernel, operator="i", merge="mean"))
+    return (morph(x, kernel, operator="i", merge="mean", ...))
 }
 
 #' @rdname filters
 #' @export
-medianFilter <- function (x, kernel)
+medianFilter <- function (x, kernel, ...)
 {
-    return (morph(x, kernel, operator="i", merge="median"))
+    return (morph(x, kernel, operator="i", merge="median", ...))
 }
 
 #' @rdname filters
 #' @export
-sobelFilter <- function (x, dim, axis = 0)
+sobelFilter <- function (x, dim, axis = 0, ...)
 {
     original <- x
     x <- as.array(x)
@@ -285,12 +291,12 @@ sobelFilter <- function (x, dim, axis = 0)
     
     if (axis == 0)
     {
-        squaredImages <- lapply(1:dim, function(i) sobelFilter(x,dim,i)^2)
+        squaredImages <- lapply(1:dim, function(i) sobelFilter(x,dim,i,...)^2)
         return (restoreGeometry(sqrt(Reduce("+", squaredImages)), original))
     }
     else
     {
-        morphFun <- function(y,k) morph(y, k, operator="*", merge="sum")
+        morphFun <- function(y,k) morph(y, k, operator="*", merge="sum", ...)
         
         kernels <- lapply(1:dim, function(i) {
             if (i == axis)
@@ -326,6 +332,8 @@ sobelFilter <- function (x, dim, axis = 0)
 #'   \code{\link{morph}} method exists.
 #' @param kernel An array representing the kernel to be used. See
 #'   \code{\link{shapeKernel}} for functions to generate a suitable kernel.
+#' @param \dots Additional arguments to \code{\link{morph}}, such as
+#'   \code{threads}.
 #' @return A morphed array with the same dimensions as the original array.
 #' 
 #' @examples
@@ -343,7 +351,7 @@ sobelFilter <- function (x, dim, axis = 0)
 #' @rdname morphology
 #' @aliases morphology
 #' @export
-erode <- function (x, kernel)
+erode <- function (x, kernel, ...)
 {
     original <- x
     x <- as.array(x)
@@ -371,13 +379,13 @@ erode <- function (x, kernel)
         }
     }
     
-    returnValue <- morph(x, kernel, operator=operator, merge="min", valueNot=valueNot, nNeighboursNot=nNeighboursNot)
+    returnValue <- morph(x, kernel, operator=operator, merge="min", valueNot=valueNot, nNeighboursNot=nNeighboursNot, ...)
     return (restoreGeometry(returnValue, original))
 }
 
 #' @rdname morphology
 #' @export
-dilate <- function (x, kernel)
+dilate <- function (x, kernel, ...)
 {
     original <- x
     x <- as.array(x)
@@ -406,32 +414,32 @@ dilate <- function (x, kernel)
         }
     }
     
-    returnValue <- morph(x, kernel, operator=operator, merge="max", value=value, nNeighboursNot=nNeighboursNot)
+    returnValue <- morph(x, kernel, operator=operator, merge="max", value=value, nNeighboursNot=nNeighboursNot, ...)
     return (restoreGeometry(returnValue, original))
 }
 
 #' @rdname morphology
 #' @export
-opening <- function (x, kernel)
+opening <- function (x, kernel, ...)
 {
     original <- x
     x <- as.array(x)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
     
-    return (restoreGeometry(dilate(erode(x, kernel), kernel), original))
+    return (restoreGeometry(dilate(erode(x, kernel, ...), kernel, ...), original))
 }
 
 #' @rdname morphology
 #' @export
-closing <- function (x, kernel)
+closing <- function (x, kernel, ...)
 {
     original <- x
     x <- as.array(x)
     if (!isKernelArray(kernel))
         kernel <- kernelArray(kernel)
     
-    return (restoreGeometry(erode(dilate(x, kernel), kernel), original))
+    return (restoreGeometry(erode(dilate(x, kernel, ...), kernel, ...), original))
 }
 
 # Check whether two arrays are equal up to an additive constant, allowing for
@@ -471,6 +479,8 @@ differByConstant <- function (x, y)
 #'   method, so this argument will be ignored. For the \code{"beucher"} method
 #'   its central element must be nonzero.
 #' @param method A string giving the method to use. See Details.
+#' @param \dots Additional arguments to \code{\link{morph}}, such as
+#'   \code{threads}.
 #' @return A skeletonised array with the same dimensions as the original array.
 #' 
 #' @examples
@@ -487,7 +497,7 @@ differByConstant <- function (x, y)
 #' Signal Processing 38(1):127-141. \doi{10.1016/0165-1684(94)90061-2}.
 #' @aliases skeletonize
 #' @export skeletonise skeletonize
-skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul","beucher","hitormiss"))
+skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul","beucher","hitormiss"), ...)
 {
     method <- match.arg(method)
     binaryStatus <- isBinary(x)
@@ -497,17 +507,17 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
     
     if (method == "lantuejoul")
     {
-        result <- x - opening(x, kernel)
+        result <- x - opening(x, kernel, ...)
         eroded <- reference <- x
         step <- 0
         nextReference <- 1
     
         repeat
         {
-            eroded <- erode(eroded, kernel)
+            eroded <- erode(eroded, kernel, ...)
             if (all(eroded == 0) || differByConstant(eroded, reference))
                 break
-            result <- pmax(result, eroded - opening(eroded,kernel))
+            result <- pmax(result, eroded - opening(eroded, kernel, ...))
             
             # Erosion need not ever reach zero: it may instead converge, cycle
             # or keep subtracting a constant. In each case the residues repeat,
@@ -537,7 +547,7 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
         repeat
         {
             result <- x
-            x <- erode(x,kernel) | (dilate(x - opening(x,kernel), kernel) & x)
+            x <- erode(x, kernel, ...) | (dilate(x - opening(x, kernel, ...), kernel, ...) & x)
             if (isTRUE(all.equal(x, result)))
                 break
         }
@@ -553,7 +563,7 @@ skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul
         k1 <- matrix(c(0,NA,1,0,1,1,0,NA,1), 3, 3)
         k2 <- matrix(c(NA,1,NA,0,1,1,0,0,NA), 3, 3)
         rotateKernel <- function(k) t(apply(k, 2, rev))
-        hitOrMiss <- function(x,k) morph(x, k, operator="==", merge="all", value=1)
+        hitOrMiss <- function(x,k) morph(x, k, operator="==", merge="all", value=1, ...)
     
         repeat
         {

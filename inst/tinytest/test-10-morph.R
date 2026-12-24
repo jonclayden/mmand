@@ -130,3 +130,28 @@ expect_equal(dilate(c(NA,0,1,0,0),c(1,1,1)), rev(dilate(c(0,0,1,0,NA),c(1,1,1)))
 # The Beucher method may not terminate unless the kernel includes its centre
 expect_error(skeletonise(c(0,1,1,1,0),c(1,0,1),method="beucher"), "central element")
 expect_error(skeletonise(c(0,1,1,1,0),c(1,NA,1),method="beucher"), "central element")
+
+# The "threads" argument should reach every underlying call to morph(). Any that
+# relied on the default instead would fail here, because the option is invalid
+kernel <- shapeKernel(c(3,3), type="diamond")
+data <- matrix(0, 9, 9)
+data[3:7,2:8] <- 1
+funs <- list(binarise=binarise, erode=function(x,...) erode(x,kernel,...),
+             dilate=function(x,...) dilate(x,kernel,...),
+             opening=function(x,...) opening(x,kernel,...),
+             closing=function(x,...) closing(x,kernel,...),
+             lantuejoul=function(x,...) skeletonise(x,kernel,"lantuejoul",...),
+             beucher=function(x,...) skeletonise(x,kernel,"beucher",...),
+             hitormiss=function(x,...) skeletonise(x,method="hitormiss",...),
+             gaussian=function(x,...) gaussianSmooth(x,c(1,1),...),
+             mean=function(x,...) meanFilter(x,kernel,...),
+             median=function(x,...) medianFilter(x,kernel,...),
+             sobel=sobelFilter, sobel1=function(x,...) sobelFilter(x,axis=1,...),
+             distance=function(x,...) distanceTransform(x*matrix(1:81,9,9),signed=TRUE,...))
+expected <- lapply(funs, function(f) f(data))
+oldOptions <- options(mmand.threads="invalid")
+expect_error(erode(data, kernel))
+for (name in names(funs)) {
+    expect_equal(funs[[name]](data, threads=2L), expected[[name]], info=name)
+}
+options(oldOptions)

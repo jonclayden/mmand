@@ -4,7 +4,7 @@
 \alias{gaussianSmooth}
 \title{Smooth a numeric array with a Gaussian kernel}
 \usage{
-gaussianSmooth(x, sigma)
+gaussianSmooth(x, sigma, ...)
 }
 \arguments{
 \item{x}{An object that can be coerced to an array, or for which a
@@ -12,6 +12,9 @@ gaussianSmooth(x, sigma)
 
 \item{sigma}{A numeric vector giving the standard deviation of the kernel in
 each dimension. Can have lower dimensionality than the target array.}
+
+\item{\dots}{Additional arguments to \code{\link{morph}}, such as
+\code{threads}.}
 }
 \value{
 A morphed array with the same dimensions as the original array.

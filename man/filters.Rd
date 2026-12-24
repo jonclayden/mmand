@@ -6,17 +6,20 @@
 \alias{sobelFilter}
 \title{Apply a filter to an array}
 \usage{
-meanFilter(x, kernel)
+meanFilter(x, kernel, ...)
 
-medianFilter(x, kernel)
+medianFilter(x, kernel, ...)
 
-sobelFilter(x, dim, axis = 0)
+sobelFilter(x, dim, axis = 0, ...)
 }
 \arguments{
 \item{x}{An object that can be coerced to an array, or for which a
 \code{\link{morph}} method exists.}
 
 \item{kernel}{A kernel array, indicating the scope of the filter.}
+
+\item{\dots}{Additional arguments to \code{\link{morph}}, such as
+\code{threads}.}
 
 \item{dim}{For \code{sobelFilter}, the dimensionality of the kernel. If
 missing, this defaults to the dimensionality of \code{x}.}

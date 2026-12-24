@@ -81,7 +81,7 @@ distanceTransform.default <- function (x, pixdim = TRUE, signed = FALSE, threads
     {
         if (!isTRUE(binaryStatus))
         {
-            x <- binarise(x)
+            x <- binarise(x, threads=threads)
             value <- 1
         }
         else

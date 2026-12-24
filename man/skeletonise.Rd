@@ -6,7 +6,7 @@
 \title{Skeletonise a numeric array}
 \usage{
 skeletonise(x, kernel = NULL, method = c("lantuejoul", "beucher",
-  "hitormiss"))
+  "hitormiss"), ...)
 }
 \arguments{
 \item{x}{An object that can be coerced to an array, or for which a
@@ -18,6 +18,9 @@ method, so this argument will be ignored. For the \code{"beucher"} method
 its central element must be nonzero.}
 
 \item{method}{A string giving the method to use. See Details.}
+
+\item{\dots}{Additional arguments to \code{\link{morph}}, such as
+\code{threads}.}
 }
 \value{
 A skeletonised array with the same dimensions as the original array.

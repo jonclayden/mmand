@@ -8,13 +8,13 @@
 \alias{closing}
 \title{Standard mathematical morphology operations}
 \usage{
-erode(x, kernel)
+erode(x, kernel, ...)
 
-dilate(x, kernel)
+dilate(x, kernel, ...)
 
-opening(x, kernel)
+opening(x, kernel, ...)
 
-closing(x, kernel)
+closing(x, kernel, ...)
 }
 \arguments{
 \item{x}{An object that can be coerced to an array, or for which a
@@ -22,6 +22,9 @@ closing(x, kernel)
 
 \item{kernel}{An array representing the kernel to be used. See
 \code{\link{shapeKernel}} for functions to generate a suitable kernel.}
+
+\item{\dots}{Additional arguments to \code{\link{morph}}, such as
+\code{threads}.}
 }
 \value{
 A morphed array with the same dimensions as the original array.
