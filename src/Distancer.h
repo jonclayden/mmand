@@ -1,6 +1,8 @@
 #ifndef _DISTANCER_H_
 #define _DISTANCER_H_
 
+#include <memory>
+
 #include "Array.h"
 
 // Squared distances to the nearest region element (i.e., the nearest zero in
@@ -10,24 +12,20 @@
 class Distancer
 {
 private:
-    Array<double> *distances;
+    std::unique_ptr<Array<double>> distances;
     bool usePixdim;
     int threads;
 
 public:
-    Distancer (Array<double> * const initial, const bool usePixdim)
-        : distances(initial), usePixdim(usePixdim), threads(0) {}
-
-    ~Distancer ()
-    {
-        delete distances;
-    }
+    Distancer (std::unique_ptr<Array<double>> initial, const bool usePixdim)
+        : distances(std::move(initial)), usePixdim(usePixdim), threads(0) {}
 
     // threads <= 0 means serial, matching imply::parallelFor's own convention
     void setThreads (const int threads) { this->threads = threads; }
 
-    // Ownership of the result passes to the caller
-    Array<double> * run ();
+    // Ownership of the result passes to the caller, so this can only be called
+    // once
+    std::unique_ptr<Array<double>> run ();
 };
 
 #endif

@@ -1,6 +1,8 @@
 #ifndef _KERNEL_H_
 #define _KERNEL_H_
 
+#include <memory>
+
 #include "Array.h"
 
 // Base class for all kernels
@@ -37,11 +39,11 @@ public:
 class DiscreteKernel : public Kernel
 {
 protected:
-    Array<double> *values;
+    std::unique_ptr<Array<double>> values;
     
 public:
-    DiscreteKernel (Array<double> * const values)
-        : values(values)
+    DiscreteKernel (std::unique_ptr<Array<double>> kernelArray)
+        : values(std::move(kernelArray))
     {
         supportMin = 0.0;
         supportMax = 0.0;
@@ -55,12 +57,8 @@ public:
         }
     }
     
-    ~DiscreteKernel ()
-    {
-        delete values;
-    }
-    
-    Array<double> * getArray () const { return values; }
+    // The kernel retains ownership of the array
+    Array<double> * getArray () const { return values.get(); }
 };
 
 template <int N>
@@ -114,28 +112,20 @@ public:
 class CompositeKernel : public Kernel
 {
 protected:
-    std::vector<Kernel*> kernels;
+    std::vector<std::unique_ptr<Kernel>> kernels;
     
 public:
-    CompositeKernel (const std::vector<Kernel*> &kernels)
-        : kernels(kernels)
+    CompositeKernel (std::vector<std::unique_ptr<Kernel>> components)
+        : kernels(std::move(components))
     {
         supportMin = R_PosInf;
         supportMax = R_NegInf;
         
-        for (std::vector<Kernel*>::iterator i = this->kernels.begin(); i != this->kernels.end(); i++)
+        for (const auto &kernel : kernels)
         {
-            if ((*i)->getSupportMin() < supportMin)
-                supportMin = (*i)->getSupportMin();
-            if ((*i)->getSupportMax() > supportMax)
-                supportMax = (*i)->getSupportMax();
+            supportMin = std::min(supportMin, kernel->getSupportMin());
+            supportMax = std::max(supportMax, kernel->getSupportMax());
         }
-    }
-    
-    ~CompositeKernel ()
-    {
-        for (std::vector<Kernel*>::iterator i = this->kernels.begin(); i != this->kernels.end(); i++)
-            delete *i;
     }
     
     double evaluate (const double x) const;
@@ -160,10 +150,10 @@ public:
 class KernelGenerator
 {
 public:
-    static PolynomialKernel<0> * box ();
-    static PolynomialKernel<1> * triangle ();
-    static CompositeKernel * mitchellNetravali (const double B, const double C);
-    static LanczosKernel * lanczos ();
+    static std::unique_ptr<Kernel> box ();
+    static std::unique_ptr<Kernel> triangle ();
+    static std::unique_ptr<Kernel> mitchellNetravali (const double B, const double C);
+    static std::unique_ptr<Kernel> lanczos ();
 };
 
 #endif

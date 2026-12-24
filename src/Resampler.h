@@ -1,6 +1,8 @@
 #ifndef _RESAMPLER_H_
 #define _RESAMPLER_H_
 
+#include <memory>
+
 #include "Array.h"
 #include "Kernel.h"
 
@@ -101,10 +103,10 @@ public:
 class Resampler
 {
 protected:
-    const ArrayView<double> *original;
-    Array<double> *working;
+    std::unique_ptr<const ArrayView<double>> original;
+    std::unique_ptr<Array<double>> working;
     
-    Kernel *kernel;
+    std::unique_ptr<const Kernel> kernel;
     int kernelWidth, baseOffset;
     double a, b, c;
     bool toPresharpen;
@@ -135,8 +137,8 @@ protected:
     double samplePoint (std::vector<int> &base, const std::vector<double> &offset, const int dim, double *scratch);
     
 public:
-    Resampler (const ArrayView<double> *original, Kernel * const kernel)
-        : original(original), working(NULL), kernel(kernel), threads(0)
+    Resampler (std::unique_ptr<const ArrayView<double>> source, std::unique_ptr<const Kernel> sourceKernel)
+        : original(std::move(source)), kernel(std::move(sourceKernel)), threads(0)
     {
         kernelWidth = static_cast<int>(floor(2.0 * kernel->getSupportMax()));
         baseOffset = std::max(0, kernelWidth/2 - 1);
@@ -168,13 +170,6 @@ public:
         }
     }
     
-    ~Resampler ()
-    {
-        delete original;
-        delete working;
-        delete kernel;
-    }
-
     // threads <= 0 means serial, matching imply::parallelFor's own convention
     void setThreads (const int threads) { this->threads = threads; }
 

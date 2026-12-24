@@ -39,8 +39,7 @@ void Resampler::presharpen (InputIterator begin, InputIterator end, OutputIterat
 // Presharpen the entire source array
 void Resampler::presharpen ()
 {
-    delete working;
-    working = new Array<double>(*original);
+    working = std::make_unique<Array<double>>(*original);
     
     if (toPresharpen)
     {
@@ -176,7 +175,7 @@ const std::vector<double> & Resampler::run (const std::vector<dbl_vector> &locat
     for (int i=0; i<nDims; i++)
     {
         dims[i] = locations[i].size();
-        Array<double> *result = new Array<double>(dims, NA_REAL);
+        std::unique_ptr<Array<double>> result = std::make_unique<Array<double>>(dims, NA_REAL);
 
         imply::parallelFor(working->countLines(i), threads, [&](size_t begin, size_t end)
         {
@@ -187,8 +186,7 @@ const std::vector<double> & Resampler::run (const std::vector<dbl_vector> &locat
             }
         });
 
-        delete working;
-        working = result;
+        working = std::move(result);
     }
     
     return working->getData();

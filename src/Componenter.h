@@ -1,6 +1,8 @@
 #ifndef _COMPONENTER_H_
 #define _COMPONENTER_H_
 
+#include <memory>
+
 #include "Array.h"
 #include "Kernel.h"
 
@@ -17,8 +19,8 @@
 class Componenter
 {
 private:
-    ArrayView<double> *original;
-    DiscreteKernel *kernel;
+    std::unique_ptr<ArrayView<double>> original;
+    std::unique_ptr<DiscreteKernel> kernel;
     int threads;
     
     // The index type is the narrowest that can address every element, since
@@ -27,14 +29,8 @@ private:
     void runImpl (int *labels);
     
 public:
-    Componenter (ArrayView<double> * const original, DiscreteKernel * const kernel)
-        : original(original), kernel(kernel), threads(0) {}
-    
-    ~Componenter ()
-    {
-        delete original;
-        delete kernel;
-    }
+    Componenter (std::unique_ptr<ArrayView<double>> source, std::unique_ptr<DiscreteKernel> sourceKernel)
+        : original(std::move(source)), kernel(std::move(sourceKernel)), threads(0) {}
     
     // threads <= 0 means serial, matching imply::parallelFor's own convention
     void setThreads (const int threads) { this->threads = threads; }

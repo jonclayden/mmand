@@ -13,12 +13,11 @@ inline double intersectionPoint (const std::vector<double> &vec, const int &loc,
     return (vec[loc] - vec[vertex] + sqPixdim * (x_l*x_l - x_v*x_v)) / (2 * sqPixdim * (x_l - x_v));
 }
 
-Array<double> * Distancer::run ()
+std::unique_ptr<Array<double>> Distancer::run ()
 {
     // The array already holds the initially transformed data, and is worked on
     // in place from here
-    Array<double> *result = distances;
-    distances = NULL;
+    std::unique_ptr<Array<double>> result = std::move(distances);
 
     const std::vector<int> &dims = result->getDimensions();
     const int nDims = result->getDimensionality();

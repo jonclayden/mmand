@@ -1,6 +1,8 @@
 #ifndef _MORPHER_H_
 #define _MORPHER_H_
 
+#include <memory>
+
 #include "Array.h"
 #include "Kernel.h"
 
@@ -27,8 +29,8 @@ enum MergeOp { SumOp, MinOp, MaxOp, MeanOp, MedianOp, AllOp, AnyOp };
 class Morpher
 {
 private:
-    ArrayView<double> *original;
-    DiscreteKernel *kernel;
+    std::unique_ptr<ArrayView<double>> original;
+    std::unique_ptr<DiscreteKernel> kernel;
     
     ElementOp elementOp;
     MergeOp mergeOp;
@@ -60,16 +62,10 @@ private:
                    const double kernelSum);
     
 public:
-    Morpher (ArrayView<double> * const original, DiscreteKernel * const kernel, const ElementOp elementOp, const MergeOp mergeOp)
-        : original(original), kernel(kernel), elementOp(elementOp), mergeOp(mergeOp), renormalise(true), threads(0)
+    Morpher (std::unique_ptr<ArrayView<double>> source, std::unique_ptr<DiscreteKernel> sourceKernel, const ElementOp elementOp, const MergeOp mergeOp)
+        : original(std::move(source)), kernel(std::move(sourceKernel)), elementOp(elementOp), mergeOp(mergeOp), renormalise(true), threads(0)
     {
-        this->immediateNeighbourhood = original->getNeighbourhood(3);
-    }
-    
-    ~Morpher ()
-    {
-        delete original;
-        delete kernel;
+        immediateNeighbourhood = original->getNeighbourhood(3);
     }
     
     void setValidNeighbourhoods (const int_vector &include, const int_vector &exclude)

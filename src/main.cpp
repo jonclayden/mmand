@@ -1,5 +1,7 @@
 #include <Rcpp.h>
 
+#include <memory>
+
 #include "Array.h"
 #include "Componenter.h"
 #include "Distancer.h"
@@ -35,18 +37,18 @@ int_vector dimsFromData (SEXP data_)
     return dim;
 }
 
-void setPixdimFromData (ArrayGeometry *array, SEXP data_)
+void setPixdimFromData (ArrayGeometry &array, SEXP data_)
 {
     const RObject data(data_);
     if (data.hasAttribute("pixdim"))
-        array->setPixelDimensions(as<dbl_vector>(data.attr("pixdim")));
+        array.setPixelDimensions(as<dbl_vector>(data.attr("pixdim")));
 }
 
-Array<double> * arrayFromData (SEXP data_)
+std::unique_ptr<Array<double>> arrayFromData (SEXP data_)
 {
     const int_vector dim = dimsFromData(data_);
-    Array<double> *array = new Array<double>(dim, as<dbl_vector>(data_));
-    setPixdimFromData(array, data_);
+    auto array = std::make_unique<Array<double>>(dim, as<dbl_vector>(data_));
+    setPixdimFromData(*array, data_);
     return array;
 }
 
@@ -56,15 +58,15 @@ Array<double> * arrayFromData (SEXP data_)
 // (their R wrappers coerce first), but distance_transform() and resample()
 // also accept a logical array without coercing it, so a copy is still made
 // there, exactly as as<dbl_vector>() below would have made it anyway
-ArrayView<double> * arrayViewFromData (SEXP data_)
+std::unique_ptr<ArrayView<double>> arrayViewFromData (SEXP data_)
 {
     const int_vector dim = dimsFromData(data_);
     
-    ArrayView<double> *view = (TYPEOF(data_) == REALSXP)
-        ? new ArrayView<double>(REAL(data_), dim)
-        : new ArrayView<double>(as<dbl_vector>(NumericVector(data_)), dim);
+    auto view = (TYPEOF(data_) == REALSXP)
+        ? std::make_unique<ArrayView<double>>(REAL(data_), dim)
+        : std::make_unique<ArrayView<double>>(as<dbl_vector>(NumericVector(data_)), dim);
     
-    setPixdimFromData(view, data_);
+    setPixdimFromData(*view, data_);
     return view;
 }
 
@@ -73,7 +75,7 @@ ArrayView<double> * arrayViewFromData (SEXP data_)
 // built in a single pass straight from R's storage, whatever its type, so
 // neither a double-converted copy of a logical or integer source nor a
 // separate copy of a double one is needed first
-Array<double> * initialDistances (SEXP data_)
+std::unique_ptr<Array<double>> initialDistances (SEXP data_)
 {
     const int_vector dim = dimsFromData(data_);
     const size_t n = static_cast<size_t>(Rf_xlength(data_));
@@ -93,27 +95,26 @@ Array<double> * initialDistances (SEXP data_)
         return R_NilValue;
     });
     
-    Array<double> *array = new Array<double>(dim, std::move(values));
-    setPixdimFromData(array, data_);
+    auto array = std::make_unique<Array<double>>(dim, std::move(values));
+    setPixdimFromData(*array, data_);
     return array;
 }
 
-Kernel * kernelFromElements (SEXP kernel_)
+std::unique_ptr<Kernel> kernelFromElements (SEXP kernel_)
 {
     List kernelElements(kernel_);
-    string kernelName = as<string>(kernelElements["name"]);
-    Kernel *kernel = NULL;
+    const string kernelName = as<string>(kernelElements["name"]);
     
     if (kernelName.compare("box") == 0)
-        kernel = KernelGenerator::box();
+        return KernelGenerator::box();
     else if (kernelName.compare("triangle") == 0)
-        kernel = KernelGenerator::triangle();
+        return KernelGenerator::triangle();
     else if (kernelName.compare("mitchell-netravali") == 0)
-        kernel = KernelGenerator::mitchellNetravali(as<double>(kernelElements["B"]), as<double>(kernelElements["C"]));
+        return KernelGenerator::mitchellNetravali(as<double>(kernelElements["B"]), as<double>(kernelElements["C"]));
     else if (kernelName.compare("lanczos") == 0)
-        kernel = KernelGenerator::lanczos();
-    
-    return kernel;
+        return KernelGenerator::lanczos();
+    else
+        throw std::runtime_error("Unsupported kernel function specified");
 }
 
 RcppExport SEXP is_binary (SEXP data_)
@@ -172,10 +173,7 @@ END_RCPP
 RcppExport SEXP get_neighbourhood (SEXP data_, SEXP width_)
 {
 BEGIN_RCPP
-    Array<double> *array = arrayFromData(data_);
-    Neighbourhood neighbourhood = array->getNeighbourhood(as<int_vector>(width_));
-    
-    delete array;
+    const Neighbourhood neighbourhood = arrayFromData(data_)->getNeighbourhood(as<int_vector>(width_));
     
     const int size = static_cast<int>(neighbourhood.size);
     std::vector<double> offsets(size);
@@ -189,14 +187,12 @@ END_RCPP
 RcppExport SEXP sample_kernel (SEXP kernel_, SEXP values_)
 {
 BEGIN_RCPP
-    Kernel *kernel = kernelFromElements(kernel_);
+    const std::unique_ptr<Kernel> kernel = kernelFromElements(kernel_);
     NumericVector values(values_);
     NumericVector result(values.length());
     
     for (int i=0; i<values.length(); i++)
         result[i] = kernel->evaluate(values[i]);
-    
-    delete kernel;
     
     return result;
 END_RCPP
@@ -205,9 +201,7 @@ END_RCPP
 RcppExport SEXP resample (SEXP data_, SEXP kernel_, SEXP samplingScheme_, SEXP threads_)
 {
 BEGIN_RCPP
-    ArrayView<double> *array = arrayViewFromData(data_);
-    Kernel *kernel = kernelFromElements(kernel_);
-    Resampler resampler(array, kernel);
+    Resampler resampler(arrayViewFromData(data_), kernelFromElements(kernel_));
 
     List samplingScheme(samplingScheme_);
     string schemeType = as<string>(samplingScheme["type"]);
@@ -237,10 +231,8 @@ END_RCPP
 RcppExport SEXP morph (SEXP data_, SEXP kernel_, SEXP elementOp_, SEXP mergeOp_, SEXP restrictions_, SEXP renormalise_, SEXP threads_)
 {
 BEGIN_RCPP
-    ArrayView<double> *array = arrayViewFromData(data_);
-    
-    Array<double> *kernelArray = arrayFromData(kernel_);
-    DiscreteKernel *kernel = new DiscreteKernel(kernelArray);
+    auto array = arrayViewFromData(data_);
+    auto kernel = std::make_unique<DiscreteKernel>(arrayFromData(kernel_));
     
     const string elementOpString = as<string>(elementOp_);
     ElementOp elementOp;
@@ -280,7 +272,7 @@ BEGIN_RCPP
     else
         throw runtime_error("Unsupported merge operation specified");
     
-    Morpher morpher(array, kernel, elementOp, mergeOp);
+    Morpher morpher(std::move(array), std::move(kernel), elementOp, mergeOp);
     
     List restrictions(restrictions_);
     morpher.setValidNeighbourhoods(as<int_vector>(restrictions["nNeighbours"]), as<int_vector>(restrictions["nNeighboursNot"]));
@@ -295,14 +287,12 @@ END_RCPP
 RcppExport SEXP connected_components (SEXP data_, SEXP kernel_, SEXP threads_)
 {
 BEGIN_RCPP
-    ArrayView<double> *array = arrayViewFromData(data_);
-    
-    Array<double> *kernelArray = arrayFromData(kernel_);
-    DiscreteKernel *kernel = new DiscreteKernel(kernelArray);
+    auto array = arrayViewFromData(data_);
+    auto kernel = std::make_unique<DiscreteKernel>(arrayFromData(kernel_));
     
     // The labels are written straight into the R vector that is returned
     IntegerVector labels(no_init(Rf_xlength(data_)));
-    Componenter componenter(array, kernel);
+    Componenter componenter(std::move(array), std::move(kernel));
     componenter.setThreads(resolveThreads(threads_));
     componenter.run(labels.begin());
     return labels;
@@ -314,10 +304,7 @@ RcppExport SEXP distance_transform (SEXP data_, SEXP usePixdim_, SEXP threads_)
 BEGIN_RCPP
     Distancer distancer(initialDistances(data_), as<bool>(usePixdim_));
     distancer.setThreads(resolveThreads(threads_));
-    Array<double> *distances = distancer.run();
-    SEXP result = wrap(distances->getData());
-    delete distances;
-    return result;
+    return wrap(distancer.run()->getData());
 END_RCPP
 }
 
