@@ -194,10 +194,7 @@ shapeKernel <- function (width, dim = length(width), type = c("box","disc","diam
 {
     type <- match.arg(type)
     
-    if (dim > length(width))
-        width <- rep(width, length.out=dim)
-    else if (dim < length(width))
-        width
+    width <- rep(width, length.out=dim)
     
     widthCeiling <- ceiling(width)
     scaleFactors <- max(width) / width
@@ -240,14 +237,9 @@ shapeKernel <- function (width, dim = length(width), type = c("box","disc","diam
 #' @export
 gaussianKernel <- function (sigma, dim = length(sigma), size = 6*sigma, normalised = TRUE)
 {
-    if (dim > length(sigma))
-        sigma <- rep(sigma, length.out=dim)
-    
-    if (dim > length(size))
-        size <- rep(ceiling(size), length.out=dim)
-    else
-        size <- ceiling(size)
-    
+    # The default size depends on sigma, but is of the right length either way
+    sigma <- rep(sigma, length.out=dim)
+    size <- ceiling(rep(size, length.out=dim))
     size <- ifelse(size %% 2 == 1, size, size+1)
     
     scaleFactors <- max(sigma) / ifelse(sigma==0, 1, sigma)
