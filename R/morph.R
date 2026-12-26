@@ -299,8 +299,9 @@ sobelFilter <- function (x, dim, axis = 0, ...)
 {
     original <- x
     x <- as.array(x)
+    # The base:: prefix is needed because "dim" is also an argument
     if (missing(dim))
-        dim <- length(dim(x))
+        dim <- length(base::dim(x))
     
     if (axis < 0 || axis > dim)
         stop("The axis should be between 0 and the dimensionality of the kernel")
@@ -325,7 +326,7 @@ sobelFilter <- function (x, dim, axis = 0, ...)
         # Extend the array by one element in each direction, repeating the edge
         # values, so that the full kernel is always used. The sum over part of
         # it would give a spurious gradient at the edges, even in flat areas
-        dims <- dim(x)
+        dims <- base::dim(x)
         extend <- seq_along(dims) <= dim & dims > 0
         extended <- lapply(seq_along(dims), function(i) if (extend[i]) c(1,seq_len(dims[i]),dims[i]) else seq_len(dims[i]))
         inner <- lapply(seq_along(dims), function(i) seq_len(dims[i]) + as.integer(extend[i]))
