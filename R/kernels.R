@@ -60,8 +60,9 @@
 #'   \code{TRUE}, these values are binarised to be 1 if at least half of the
 #'   element is within the shape, and 0 otherwise.
 #' @param normalised If \code{TRUE}, the sum of non-missing elements of the
-#'   kernel will be unity. Note that this is the default for
-#'   \code{gaussianKernel}, but not for \code{shapeKernel}.
+#'   kernel will be unity. This is applied after any binarisation, so a binary
+#'   kernel will still have only one unique nonzero value. Note that this
+#'   is the default for \code{gaussianKernel}, but not for \code{shapeKernel}.
 #' @param axis The axis along which the gradient operator will be applied.
 #' @param name A string giving the name of the kernel function required.
 #' @param \dots Parameters for the kernel function.
@@ -227,7 +228,7 @@ shapeKernel <- function (width, dim = length(width), type = c("box","disc","diam
     
     if (binary)
         kernel <- ifelse(kernel < 0.5, 0L, 1L)
-    else if (normalised)
+    if (normalised)
         kernel <- kernel / sum(kernel, na.rm=TRUE)
     
     return (kernelArray(kernel))
