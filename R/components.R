@@ -51,7 +51,8 @@ isCentrosymmetric <- symmetric <- function (x)
 #' @param threads If a positive integer, and a parallel backend is available,
 #'   the number of threads to use during the calculation. The default is
 #'   serial (single-threaded) execution.
-#' @param \dots Additional arguments to methods.
+#' @param \dots Additional arguments to methods. The default method does not
+#'   accept any, and will give an error.
 #' @return An integer array of the same dimension as the original, whose
 #'   elements identify the component to which each element in the array
 #'   belongs. Components are numbered from 1, in order of their first element
@@ -74,6 +75,8 @@ components <- function (x, kernel, ...)
 #' @export
 components.default <- function (x, kernel, threads = getOption("mmand.threads"), ...)
 {
+    rejectExtraArguments(...)
+    
     original <- x
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))

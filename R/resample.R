@@ -19,7 +19,9 @@
 #'   serial (single-threaded) execution.
 #' @param factor A vector of scale factors, which will be recycled to the
 #'   dimensionality of \code{x}.
-#' @param \dots Additional options, such as kernel parameters.
+#' @param \dots Additional options. For \code{rescale}, these are passed to
+#'   \code{resample}. For the default method, they are taken as parameters for
+#'   the kernel, if it is specified by name, and anything else is an error.
 #' @return If a generalised sampling scheme is used (i.e. with \code{points} a
 #'   matrix), the result is a vector of sampled values. For a grid scheme (i.e.
 #'   with \code{points} a list, including for \code{rescale}), it is a
@@ -47,8 +49,8 @@ resample.default <- function (x, points, kernel, pointType = c("auto","general",
     if (!is.numeric(x) && !is.logical(x))
         stop("Target array must be numeric")
     
-    if (!isKernelFunction(kernel))
-        kernel <- kernelFunction(kernel, ...)
+    # Extra arguments can only be parameters for a kernel given by name
+    kernel <- kernelFunction(kernel, ...)
     
     nDims <- length(dim(x))
     

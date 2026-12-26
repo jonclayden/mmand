@@ -40,7 +40,8 @@
 #' @param threads If a positive integer, and a parallel backend is available,
 #'   the number of threads to use during the calculation. The default is
 #'   serial (single-threaded) execution.
-#' @param \dots Additional arguments to methods.
+#' @param \dots Additional arguments to methods. The default method does not
+#'   accept any, and will give an error.
 #' @return A morphed array with the same dimensions as the original array.
 #' 
 #' @author Jon Clayden <code@@clayden.org>
@@ -60,6 +61,8 @@ morph <- function (x, kernel, ...)
 #' @export
 morph.default <- function (x, kernel, operator = c("+","-","*","i","1","0","=="), merge = c("sum","min","max","mean","median","all","any"), value = NULL, valueNot = NULL, nNeighbours = NULL, nNeighboursNot = NULL, renormalise = TRUE, threads = getOption("mmand.threads"), ...)
 {
+    rejectExtraArguments(...)
+    
     original <- x
     x <- as.array(x)
     if (!is.numeric(x) && !is.logical(x))

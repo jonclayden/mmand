@@ -65,7 +65,8 @@
 #'   is the default for \code{gaussianKernel}, but not for \code{shapeKernel}.
 #' @param axis The axis along which the gradient operator will be applied.
 #' @param name A string giving the name of the kernel function required.
-#' @param \dots Parameters for the kernel function.
+#' @param \dots Parameters for the kernel function. Only the
+#'   \code{"mitchell-netravali"} kernel has any, namely \code{B} and \code{C}.
 #' @param B,C Mitchell-Netravali coefficients, each of which must be between 0
 #'   and 1.
 #' @return For \code{isKernel}, \code{isKernelArray} and
@@ -280,21 +281,33 @@ kernelFunction <- function (name = c("box","triangle","mitchell-netravali","lanc
     if (is.character(name))
         name <- match.arg(name)
     else if (isKernelFunction(name))
+    {
+        # The kernel already has its parameters
+        rejectExtraArguments(...)
         return (name)
+    }
     else if (isKernelArray(name))
         stop("Kernel array cannot be converted to a kernel function")
     else
         stop("Kernel function specification is not valid")
     
-    params <- list(...)
+    # Only the Mitchell-Netravali kernel has parameters, whose names and defaults
+    # are handled by a separate function
     if (name == "mitchell-netravali")
+        params <- mitchellNetravaliParams(...)
+    else
     {
-        # Use the same defaults as mitchellNetravaliKernel()
-        for (param in setdiff(c("B","C"), names(params)))
-            params[[param]] <- 1/3
+        rejectExtraArguments(...)
+        params <- NULL
     }
     
     return (structure(c(list(name=name),params), class=c("kernelFunction","kernel")))
+}
+
+mitchellNetravaliParams <- function (B = 1/3, C = 1/3, ...)
+{
+    rejectExtraArguments(...)
+    return (list(B=B, C=C))
 }
 
 #' @rdname kernels

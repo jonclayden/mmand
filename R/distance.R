@@ -7,7 +7,8 @@
 #' 
 #' @param x Any object. For the default method, this must be coercible to an
 #'   array.
-#' @param \dots Additional arguments to methods.
+#' @param \dots Additional arguments to methods. The default method does not
+#'   accept any, and will give an error.
 #' @param pixdim An optional numeric vector or logical value. In the former
 #'   case it will be taken as giving the physical size of the array elements of
 #'   \code{x} along each dimension, and these will be incorporated into the
@@ -48,6 +49,8 @@ distanceTransform <- function (x, ...)
 #' @export
 distanceTransform.default <- function (x, pixdim = TRUE, signed = FALSE, threads = getOption("mmand.threads"), ...)
 {
+    rejectExtraArguments(...)
+    
     # Must be read before as.array(), which drops an imply image's geometry
     voxelSize <- implyVoxelSize(x)
     
