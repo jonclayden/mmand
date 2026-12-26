@@ -499,8 +499,9 @@ differByConstant <- function (x, y)
 #'   \code{\link{morph}} method exists.
 #' @param kernel An array representing the kernel to be used for the underlying
 #'   morphology operations. The kernel is fixed for the \code{"hitormiss"}
-#'   method, so this argument will be ignored. For the \code{"beucher"} method
-#'   its central element must be nonzero.
+#'   method, so this argument will be ignored, but it is required for the
+#'   others. For the \code{"beucher"} method its central element must be
+#'   nonzero.
 #' @param method A string giving the method to use. See Details.
 #' @param \dots Additional arguments to \code{\link{morph}}, such as
 #'   \code{threads}.
@@ -523,6 +524,9 @@ differByConstant <- function (x, y)
 skeletonise <- skeletonize <- function (x, kernel = NULL, method = c("lantuejoul","beucher","hitormiss"), ...)
 {
     method <- match.arg(method)
+    if (is.null(kernel) && method != "hitormiss")
+        stop("A kernel is required for the \"", method, "\" skeletonisation method")
+    
     binaryStatus <- isBinary(x)
     original <- x
     x <- result <- as.array(x)
