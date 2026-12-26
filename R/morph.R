@@ -257,6 +257,10 @@ gaussianSmooth <- function (x, sigma, ...)
 #' 
 #' These functions apply mean, median or Sobel filters to an array.
 #' 
+#' The Sobel filter treats the array as if its outermost values were repeated
+#' beyond its edges, so the gradient across an edge is based only on the
+#' difference between the two elements nearest to it.
+#' 
 #' @param x An object that can be coerced to an array, or for which a
 #'   \code{\link{morph}} method exists.
 #' @param kernel A kernel array, indicating the scope of the filter.
@@ -293,7 +297,7 @@ sobelFilter <- function (x, dim, axis = 0, ...)
     original <- x
     x <- as.array(x)
     if (missing(dim))
-        dim <- length(base::dim(x))
+        dim <- length(dim(x))
     
     if (axis < 0 || axis > dim)
         stop("The axis should be between 0 and the dimensionality of the kernel")
@@ -315,7 +319,17 @@ sobelFilter <- function (x, dim, axis = 0, ...)
             array(k, dim=replace(rep(1L,dim), i, 3L))
         })
         
-        return (restoreGeometry(Reduce(morphFun, kernels, x), original))
+        # Extend the array by one element in each direction, repeating the edge
+        # values, so that the full kernel is always used. The sum over part of
+        # it would give a spurious gradient at the edges, even in flat areas
+        dims <- dim(x)
+        extend <- seq_along(dims) <= dim & dims > 0
+        extended <- lapply(seq_along(dims), function(i) if (extend[i]) c(1,seq_len(dims[i]),dims[i]) else seq_len(dims[i]))
+        inner <- lapply(seq_along(dims), function(i) seq_len(dims[i]) + as.integer(extend[i]))
+        subset <- function(y,indices) do.call("[", c(list(y), indices, list(drop=FALSE)))
+        
+        result <- Reduce(morphFun, kernels, subset(x,extended))
+        return (restoreGeometry(subset(result,inner), original))
     }
 }
 
