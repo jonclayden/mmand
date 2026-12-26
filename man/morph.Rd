@@ -23,7 +23,8 @@ not have to be isotropic in size. The kernel's dimensionality may be less
 than that of the target array, \code{x}. See \code{\link{kernels}} for
 kernel-generating functions.}
 
-\item{\dots}{Additional arguments to methods.}
+\item{\dots}{Additional arguments to methods. The default method does not
+accept any, and will give an error.}
 
 \item{operator}{The operator applied elementwise within the kernel, as a
 function of the original image value and the kernel value. Arithmetic

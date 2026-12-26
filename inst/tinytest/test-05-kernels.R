@@ -52,6 +52,16 @@ expect_equal(gaussianKernel(c(1,1),size=c(3,5,7)), gaussianKernel(c(1,1),size=c(
 
 expect_error(sobelKernel(2,axis=3), "between 0 and 2")
 
+# Kernels can be binary and normalised together
+expect_equal(sum(shapeKernel(3,normalised=TRUE)), 1)
+expect_equal(shapeKernel(c(3,3),type="diamond",normalised=TRUE), kernelArray(matrix(c(0,1,0,1,1,1,0,1,0),3,3)/5))
+
+# Only parameters that the kernel actually has are accepted
+expect_equal(kernelFunction("mitchell-netravali",C=0.5,B=0), mnKernel(0,0.5))
+expect_error(kernelFunction("mitchell-netravali",b=1), "\"b\"")
+expect_error(kernelFunction("triangle",B=1), "\"B\"")
+expect_error(kernelFunction(mnKernel(),B=1), "\"B\"")
+
 # Missing values are only symmetric with each other
 expect_false(isCentrosymmetric(c(NA,0,1)))
 expect_false(isCentrosymmetric(c(1,0,NA)))

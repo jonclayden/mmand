@@ -48,3 +48,8 @@ badKernel <- structure(list(name="nonexistent"), class=c("kernelFunction","kerne
 expect_error(sampleKernelFunction(badKernel,0), "Unsupported kernel")
 expect_error(resample(diag(3)>0,list(1:3,1:3),badKernel), "Unsupported kernel")
 expect_error(resample(diag(3)>0,list(1:3,1:3),kernelFunction("mitchell-netravali",B="a")))
+
+# Extra arguments must be parameters of a kernel given by name
+expect_equal(resample(1:5,2.5,"mitchell-netravali",B=0,C=0.5), resample(1:5,2.5,mnKernel(0,0.5)))
+expect_error(resample(1:5,2.5,triangleKernel(),pointtype="grid"), "pointtype")
+expect_error(rescale(1:5,2,mnKernel(),B=1), "\"B\"")

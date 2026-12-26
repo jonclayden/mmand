@@ -23,7 +23,9 @@ or a list giving the locations on each axis, which will be made into a grid.}
 \item{kernel}{A kernel function object, used to provide coefficients for
 each resampled value, or the name of one.}
 
-\item{\dots}{Additional options, such as kernel parameters.}
+\item{\dots}{Additional options. For \code{rescale}, these are passed to
+\code{resample}. For the default method, they are taken as parameters for
+the kernel, if it is specified by name, and anything else is an error.}
 
 \item{pointType}{A string giving the type of the point specification being
 used. Usually can be left as \code{"auto"}.}

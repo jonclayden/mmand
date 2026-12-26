@@ -95,6 +95,23 @@ if (haveFan) {
     expect_equal(sobelFilter(fan), fanReference("fan_sobel_filtered.rds"))
 }
 
+# There is no gradient in a constant array, including at its edges, and a ramp
+# has half its usual gradient there since the edge values are repeated
+expect_equal(sobelFilter(matrix(10,5,5)), matrix(0,5,5))
+expect_equal(sobelFilter(rep(10,6),axis=1), rep(0,6))
+expect_equal(sobelFilter(1:6,axis=1), c(-1,-2,-2,-2,-2,-1))
+expect_equal(sobelFilter(matrix(1:6,6,4),dim=1,axis=1), matrix(c(-1,-2,-2,-2,-2,-1),6,4))
+expect_equal(sobelFilter(array(3,c(4,1,3))), array(0,c(4,1,3)))
+
+# Unused arguments are an error, whether direct or passed through
+expect_error(morph(1:5,c(1,1,1),operatr="*"), "operatr")
+expect_error(erode(1:5,c(1,1,1),thraeds=2), "thraeds")
+expect_error(components(1:5,c(1,1,1),foo=1), "foo")
+expect_error(distanceTransform(1:5,sined=TRUE), "sined")
+
+expect_error(skeletonise(diag(3)), "kernel is required")
+expect_error(skeletonise(diag(3),method="beucher"), "kernel is required")
+
 
 # Binarising and thresholding
 data <- c(0.1, 0.05, 0.95, 0.85, 0.15, 0.9)

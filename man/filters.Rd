@@ -34,6 +34,11 @@ A morphed array with the same dimensions as the original array.
 \description{
 These functions apply mean, median or Sobel filters to an array.
 }
+\details{
+The Sobel filter treats the array as if its outermost values were repeated
+beyond its edges, so the gradient across an edge is based only on the
+difference between the two elements nearest to it.
+}
 \seealso{
 \code{\link{morph}} for the function underlying these operations,
   and \code{\link{kernels}} for kernel-generating functions.

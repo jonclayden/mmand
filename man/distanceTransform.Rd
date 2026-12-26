@@ -14,7 +14,8 @@ distanceTransform(x, ...)
 \item{x}{Any object. For the default method, this must be coercible to an
 array.}
 
-\item{\dots}{Additional arguments to methods.}
+\item{\dots}{Additional arguments to methods. The default method does not
+accept any, and will give an error.}
 
 \item{pixdim}{An optional numeric vector or logical value. In the former
 case it will be taken as giving the physical size of the array elements of

@@ -69,8 +69,9 @@ represents the proportion of the array element within the shape. If
 element is within the shape, and 0 otherwise.}
 
 \item{normalised}{If \code{TRUE}, the sum of non-missing elements of the
-kernel will be unity. Note that this is the default for
-\code{gaussianKernel}, but not for \code{shapeKernel}.}
+kernel will be unity. This is applied after any binarisation, so a binary
+kernel will still have only one unique nonzero value. Note that this
+is the default for \code{gaussianKernel}, but not for \code{shapeKernel}.}
 
 \item{sigma}{A numeric vector giving the standard deviation of the
 underlying Gaussian distribution in each dimension, in array elements.
@@ -85,7 +86,8 @@ to six times the corresponding \code{sigma} value.}
 
 \item{name}{A string giving the name of the kernel function required.}
 
-\item{\dots}{Parameters for the kernel function.}
+\item{\dots}{Parameters for the kernel function. Only the
+\code{"mitchell-netravali"} kernel has any, namely \code{B} and \code{C}.}
 
 \item{B, C}{Mitchell-Netravali coefficients, each of which must be between 0
 and 1.}
